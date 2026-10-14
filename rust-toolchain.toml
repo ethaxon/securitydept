@@ -1,5 +1,5 @@
 [toolchain]
 # Advance only after every declared component is available for supported hosts.
-channel = "nightly-2026-08-15"
+channel = "1.100.0"
 components = ["clippy", "rustfmt"]
 profile = "minimal"

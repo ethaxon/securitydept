@@ -39,14 +39,10 @@ serde_json = { workspace = true }
 snafu = { workspace = true }
 openidconnect = { workspace = true }
 figment = { workspace = true }
-maplit = { workspace = true }
 url = { workspace = true }
 chrono = { workspace = true }
 rustls = { workspace = true }
 regex = { workspace = true }
-
-[build-dependencies]
-winres = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["io-util"] }
@@ -54,3 +50,6 @@ reqwest = { workspace = true }
 tokio-rustls = { workspace = true }
 rcgen = { workspace = true }
 jsonwebtoken = { workspace = true }
+
+[target.'cfg(windows)'.build-dependencies]
+winres = { workspace = true }

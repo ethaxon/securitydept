@@ -2,18 +2,20 @@ import { Link } from "@tanstack/react-router";
 import {
 	type ColumnDef,
 	flexRender,
-	getCoreRowModel,
-	useReactTable,
+	tableFeatures,
+	useTable,
 } from "@tanstack/react-table";
 import { Pencil, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { type Group } from "@/api/groups";
 import { useDeleteGroupMutation } from "@/dashboard/queries";
 
+const features = tableFeatures({});
+
 export function GroupTable({ groups }: { groups: Group[] }) {
 	const deleteGroup = useDeleteGroupMutation();
 
-	const columns = useMemo<ColumnDef<Group>[]>(
+	const columns = useMemo<ColumnDef<typeof features, Group>[]>(
 		() => [
 			{
 				header: "Name",
@@ -57,10 +59,10 @@ export function GroupTable({ groups }: { groups: Group[] }) {
 		[deleteGroup],
 	);
 
-	const table = useReactTable({
+	const table = useTable({
+		features,
 		data: groups,
 		columns,
-		getCoreRowModel: getCoreRowModel(),
 	});
 
 	if (groups.length === 0) {
@@ -96,7 +98,7 @@ export function GroupTable({ groups }: { groups: Group[] }) {
 							key={row.id}
 							className="hover:bg-zinc-50 dark:hover:bg-zinc-900"
 						>
-							{row.getVisibleCells().map((cell) => (
+							{row.getAllCells().map((cell) => (
 								<td key={cell.id} className="px-4 py-3 align-top">
 									{flexRender(cell.column.columnDef.cell, cell.getContext())}
 								</td>

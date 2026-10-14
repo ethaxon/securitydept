@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 
 import type Dockerode from "dockerode";
+import { resolveFromRoot } from "./paths.ts";
 
 const require = createRequire(import.meta.url);
 const Docker = require("dockerode") as typeof Dockerode;
@@ -36,7 +37,12 @@ const helperImage = {
 	resource: "realip-kube-helper-image",
 } as const;
 
-const docker = new Docker();
+let docker: Dockerode | undefined;
+
+function getDocker(): Dockerode {
+	docker ??= new Docker();
+	return docker;
+}
 
 export async function buildKubeTestRuntimeImages(): Promise<void> {
 	for (const image of runtimeImages) {
@@ -47,7 +53,7 @@ export async function buildKubeTestRuntimeImages(): Promise<void> {
 export async function buildKubeTestHelperImage(): Promise<void> {
 	await buildKubeTestRuntimeImages();
 	await buildImageFromContext({
-		context: path.resolve("packages/realip/tests/fixtures/kube-helper"),
+		context: resolveFromRoot("packages/realip/tests/fixtures/kube-helper"),
 		src: ["Dockerfile"],
 		tag: helperImage.target,
 		labels: {
@@ -69,7 +75,7 @@ export async function ensureKubeTestHelperImage(): Promise<void> {
 		return;
 	}
 	await buildImageFromContext({
-		context: path.resolve("packages/realip/tests/fixtures/kube-helper"),
+		context: resolveFromRoot("packages/realip/tests/fixtures/kube-helper"),
 		src: ["Dockerfile"],
 		tag: helperImage.target,
 		labels: {
@@ -121,7 +127,7 @@ async function hasExpectedTestImage(
 	resource: string,
 ): Promise<boolean> {
 	try {
-		const image = await docker.getImage(imageRef).inspect();
+		const image = await getDocker().getImage(imageRef).inspect();
 		return (
 			image.Config.Labels?.[testLabelKey] === testLabelValue &&
 			image.Config.Labels?.[testResourceLabelKey] === resource
@@ -144,7 +150,7 @@ type BuildImageFromContextOptions = {
 async function buildImageFromContext(
 	options: BuildImageFromContextOptions,
 ): Promise<void> {
-	const stream = await docker.buildImage(
+	const stream = await getDocker().buildImage(
 		{
 			context: options.context,
 			src: options.src,
@@ -233,7 +239,7 @@ function writeDockerProgress(line: DockerJsonLine): void {
 }
 
 async function removeContainersByLabel(): Promise<void> {
-	const containers = await docker.listContainers({
+	const containers = await getDocker().listContainers({
 		all: true,
 		filters: { label: [testLabel] },
 	});
@@ -241,7 +247,7 @@ async function removeContainersByLabel(): Promise<void> {
 }
 
 async function removeContainersByNamePrefix(prefix: string): Promise<void> {
-	const containers = await docker.listContainers({ all: true });
+	const containers = await getDocker().listContainers({ all: true });
 	await removeContainers(
 		containers.filter((container) =>
 			container.Names.some(
@@ -256,52 +262,52 @@ async function removeContainers(
 ): Promise<void> {
 	for (const container of containers) {
 		await ignoreMissingDockerResource(() =>
-			docker.getContainer(container.Id).remove({ force: true }),
+			getDocker().getContainer(container.Id).remove({ force: true }),
 		);
 	}
 }
 
 async function removeNetworksByLabel(): Promise<void> {
-	const networks = await docker.listNetworks({
+	const networks = await getDocker().listNetworks({
 		filters: { label: [testLabel] },
 	});
 	for (const network of networks) {
 		await ignoreMissingDockerResource(() =>
-			docker.getNetwork(network.Id).remove(),
+			getDocker().getNetwork(network.Id).remove(),
 		);
 	}
 }
 
 async function removeNetworksByNamePrefix(prefix: string): Promise<void> {
-	const networks = await docker.listNetworks();
+	const networks = await getDocker().listNetworks();
 	for (const network of networks) {
 		if (network.Name.startsWith(prefix)) {
 			await ignoreMissingDockerResource(() =>
-				docker.getNetwork(network.Id).remove(),
+				getDocker().getNetwork(network.Id).remove(),
 			);
 		}
 	}
 }
 
 async function removeVolumesByPattern(pattern: RegExp): Promise<void> {
-	const { Volumes = [] } = await docker.listVolumes();
+	const { Volumes = [] } = await getDocker().listVolumes();
 	for (const volume of Volumes) {
 		if (pattern.test(volume.Name)) {
 			await ignoreMissingDockerResource(() =>
-				docker.getVolume(volume.Name).remove(),
+				getDocker().getVolume(volume.Name).remove(),
 			);
 		}
 	}
 }
 
 async function removeImagesByLabel(): Promise<void> {
-	const images = await docker.listImages({
+	const images = await getDocker().listImages({
 		all: true,
 		filters: { label: [testLabel] },
 	});
 	for (const image of sortImagesForRemoval(images)) {
 		await ignoreMissingDockerResource(() =>
-			docker.getImage(image.Id).remove({ force: true }),
+			getDocker().getImage(image.Id).remove({ force: true }),
 		);
 	}
 }

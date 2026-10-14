@@ -49,7 +49,7 @@ jobs:
       reused_run_url: ${{ steps.preflight.outputs.reused_run_url }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup mise and pnpm dependencies
         uses: ./.github/actions/setup-mise-pnpm
@@ -61,7 +61,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: >-
-          mise exec --command "node scripts/release-cli.ts workflow
+          mise exec --command "node scripts/dev-cli.ts workflow
           tests-preflight --format=github-output"
 
   node-deps:
@@ -70,7 +70,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup mise and pnpm dependencies
         uses: ./.github/actions/setup-mise-pnpm
@@ -85,7 +85,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup mise and pnpm dependencies
         uses: ./.github/actions/setup-mise-pnpm
@@ -111,7 +111,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup mise and pnpm dependencies
         uses: ./.github/actions/setup-mise-pnpm
@@ -143,7 +143,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup mise and pnpm dependencies
         uses: ./.github/actions/setup-mise-pnpm
@@ -174,7 +174,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup mise and pnpm dependencies
         uses: ./.github/actions/setup-mise-pnpm
@@ -183,19 +183,22 @@ jobs:
 
       - name: Restore Turbo test cache
         id: turbo-test-cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: .turbo
           key: turbo-${{ runner.os }}-${{ needs.preflight.outputs.cache_scope }}-test-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ github.sha }}
           restore-keys: |
             turbo-${{ runner.os }}-${{ needs.preflight.outputs.cache_scope }}-test-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-
 
+      - name: Test developer CLI
+        run: mise exec --command "pnpm test:dev-cli"
+
       - name: Test TypeScript workspace
         run: mise exec --command "pnpm test"
 
       - name: Save Turbo test cache
         if: steps.turbo-test-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: .turbo
           key: ${{ steps.turbo-test-cache.outputs.cache-primary-key }}
@@ -209,7 +212,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup mise and pnpm dependencies
         uses: ./.github/actions/setup-mise-pnpm
@@ -225,10 +228,10 @@ jobs:
 
       - name: Restore kube test image cache
         id: kube-test-image-cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: /tmp/securitydept-kube-test-images.tar
-          key: kube-test-images-${{ runner.os }}-${{ hashFiles('packages/realip/tests/fixtures/kube-helper/Dockerfile', 'packages/realip/tests/e2e/kube_provider.rs', 'scripts/lib/kube-test-resources.ts') }}
+          key: kube-test-images-${{ runner.os }}-${{ hashFiles('packages/realip/tests/fixtures/kube-helper/Dockerfile', 'packages/realip/tests/e2e/kube_cidr_node.rs', 'scripts/lib/kube-test-resources.ts') }}
 
       - name: Load cached kube test images
         if: steps.kube-test-image-cache.outputs.cache-hit == 'true'
@@ -249,7 +252,7 @@ jobs:
 
       - name: Save kube test image cache
         if: steps.kube-test-image-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: /tmp/securitydept-kube-test-images.tar
           key: ${{ steps.kube-test-image-cache.outputs.cache-primary-key }}
@@ -264,7 +267,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup mise and pnpm dependencies
         uses: ./.github/actions/setup-mise-pnpm
@@ -272,7 +275,7 @@ jobs:
           cache-mode: read-only
 
       - name: Restore Turbo test cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: .turbo
           key: turbo-${{ runner.os }}-${{ needs.preflight.outputs.cache_scope }}-test-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ github.sha }}
@@ -287,7 +290,7 @@ jobs:
           cache-mode: read-only
 
       - name: Restore Playwright browser cache
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml',

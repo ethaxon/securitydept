@@ -334,7 +334,10 @@ fn extract_endpoints_cidrs(items: &[Endpoints]) -> Vec<IpNet> {
 fn extract_endpoint_slice_cidrs(items: &[EndpointSlice]) -> Vec<IpNet> {
     let mut cidrs = Vec::new();
     for slice in items {
-        for endpoint in &slice.endpoints {
+        let Some(endpoints) = &slice.endpoints else {
+            continue;
+        };
+        for endpoint in endpoints {
             for address in &endpoint.addresses {
                 if let Some(net) = parse_ipnet_or_addr(address) {
                     cidrs.push(net);
@@ -520,10 +523,10 @@ mod tests {
     #[test]
     fn extract_endpoint_slice_cidrs_collects_addresses() {
         let slices = vec![EndpointSlice {
-            endpoints: vec![k8s_openapi::api::discovery::v1::Endpoint {
+            endpoints: Some(vec![k8s_openapi::api::discovery::v1::Endpoint {
                 addresses: vec!["10.10.0.5".to_string(), "fd00::20".to_string()],
                 ..Default::default()
-            }],
+            }]),
             ..Default::default()
         }];
 
@@ -641,10 +644,10 @@ mod tests {
     async fn load_with_backend_dispatches_endpoint_slices() {
         let backend = Mutex::new(FakeKubeBackend {
             endpoint_slices: vec![EndpointSlice {
-                endpoints: vec![k8s_openapi::api::discovery::v1::Endpoint {
+                endpoints: Some(vec![k8s_openapi::api::discovery::v1::Endpoint {
                     addresses: vec!["10.2.0.10".to_string()],
                     ..Default::default()
-                }],
+                }]),
                 ..Default::default()
             }],
             ..Default::default()

@@ -9,39 +9,50 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from "./routes/__root"
-import { Route as PlaygroundRouteRouteImport } from "./routes/_playground/route"
 import { Route as AuthenticatedRouteRouteImport } from "./routes/_authenticated/route"
-import { Route as LoginIndexRouteImport } from "./routes/login/index"
+import { Route as PlaygroundRouteRouteImport } from "./routes/_playground/route"
 import { Route as AuthenticatedIndexRouteImport } from "./routes/_authenticated/index"
-import { Route as AuthenticatedGroupsIndexRouteImport } from "./routes/_authenticated/groups/index"
+import { Route as LoginIndexRouteImport } from "./routes/login/index"
 import { Route as AuthenticatedEntriesIndexRouteImport } from "./routes/_authenticated/entries/index"
-import { Route as PlaygroundPlaygroundSessionRouteImport } from "./routes/_playground/playground/session"
-import { Route as PlaygroundPlaygroundBasicAuthRouteImport } from "./routes/_playground/playground/basic-auth"
-import { Route as AuthenticatedGroupsNewRouteImport } from "./routes/_authenticated/groups/new"
 import { Route as AuthenticatedEntriesNewRouteImport } from "./routes/_authenticated/entries/new"
-import { Route as AuthTokenSetFrontendModePopupCallbackRouteImport } from "./routes/auth/token-set/frontend-mode/popup-callback"
-import { Route as AuthTokenSetFrontendModeCallbackRouteImport } from "./routes/auth/token-set/frontend-mode/callback"
-import { Route as PlaygroundPlaygroundTokenSetFrontendModeRouteImport } from "./routes/_playground/playground/token-set/frontend-mode"
-import { Route as PlaygroundPlaygroundTokenSetBackendModeRouteImport } from "./routes/_playground/playground/token-set/backend-mode"
-import { Route as AuthenticatedGroupsGroupIdEditRouteImport } from "./routes/_authenticated/groups/$groupId/edit"
+import { Route as AuthenticatedGroupsIndexRouteImport } from "./routes/_authenticated/groups/index"
+import { Route as AuthenticatedGroupsNewRouteImport } from "./routes/_authenticated/groups/new"
+import { Route as PlaygroundPlaygroundBasicAuthRouteImport } from "./routes/_playground/playground/basic-auth"
+import { Route as PlaygroundPlaygroundSessionRouteImport } from "./routes/_playground/playground/session"
 import { Route as AuthenticatedEntriesEntryIdEditRouteImport } from "./routes/_authenticated/entries/$entryId/edit"
+import { Route as AuthenticatedGroupsGroupIdEditRouteImport } from "./routes/_authenticated/groups/$groupId/edit"
+import { Route as PlaygroundPlaygroundTokenSetBackendModeRouteImport } from "./routes/_playground/playground/token-set/backend-mode"
+import { Route as PlaygroundPlaygroundTokenSetFrontendModeRouteImport } from "./routes/_playground/playground/token-set/frontend-mode"
+import { Route as AuthTokenSetFrontendModeCallbackRouteImport } from "./routes/auth/token-set/frontend-mode/callback"
+import { Route as AuthTokenSetFrontendModePopupCallbackRouteImport } from "./routes/auth/token-set/frontend-mode/popup-callback"
 
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: "/_authenticated",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlaygroundRouteRoute = PlaygroundRouteRouteImport.update({
   id: "/_playground",
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: "/_authenticated",
-  getParentRoute: () => rootRouteImport,
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
+  id: "/",
+  path: "/",
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const LoginIndexRoute = LoginIndexRouteImport.update({
   id: "/login/",
   path: "/login/",
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
-  id: "/",
-  path: "/",
+const AuthenticatedEntriesIndexRoute =
+  AuthenticatedEntriesIndexRouteImport.update({
+    id: "/entries/",
+    path: "/entries/",
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedEntriesNewRoute = AuthenticatedEntriesNewRouteImport.update({
+  id: "/entries/new",
+  path: "/entries/new",
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedGroupsIndexRoute =
@@ -50,11 +61,16 @@ const AuthenticatedGroupsIndexRoute =
     path: "/groups/",
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedEntriesIndexRoute =
-  AuthenticatedEntriesIndexRouteImport.update({
-    id: "/entries/",
-    path: "/entries/",
-    getParentRoute: () => AuthenticatedRouteRoute,
+const AuthenticatedGroupsNewRoute = AuthenticatedGroupsNewRouteImport.update({
+  id: "/groups/new",
+  path: "/groups/new",
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const PlaygroundPlaygroundBasicAuthRoute =
+  PlaygroundPlaygroundBasicAuthRouteImport.update({
+    id: "/playground/basic-auth",
+    path: "/playground/basic-auth",
+    getParentRoute: () => PlaygroundRouteRoute,
   } as any)
 const PlaygroundPlaygroundSessionRoute =
   PlaygroundPlaygroundSessionRouteImport.update({
@@ -62,45 +78,11 @@ const PlaygroundPlaygroundSessionRoute =
     path: "/playground/session",
     getParentRoute: () => PlaygroundRouteRoute,
   } as any)
-const PlaygroundPlaygroundBasicAuthRoute =
-  PlaygroundPlaygroundBasicAuthRouteImport.update({
-    id: "/playground/basic-auth",
-    path: "/playground/basic-auth",
-    getParentRoute: () => PlaygroundRouteRoute,
-  } as any)
-const AuthenticatedGroupsNewRoute = AuthenticatedGroupsNewRouteImport.update({
-  id: "/groups/new",
-  path: "/groups/new",
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedEntriesNewRoute = AuthenticatedEntriesNewRouteImport.update({
-  id: "/entries/new",
-  path: "/entries/new",
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthTokenSetFrontendModePopupCallbackRoute =
-  AuthTokenSetFrontendModePopupCallbackRouteImport.update({
-    id: "/auth/token-set/frontend-mode/popup-callback",
-    path: "/auth/token-set/frontend-mode/popup-callback",
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const AuthTokenSetFrontendModeCallbackRoute =
-  AuthTokenSetFrontendModeCallbackRouteImport.update({
-    id: "/auth/token-set/frontend-mode/callback",
-    path: "/auth/token-set/frontend-mode/callback",
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const PlaygroundPlaygroundTokenSetFrontendModeRoute =
-  PlaygroundPlaygroundTokenSetFrontendModeRouteImport.update({
-    id: "/playground/token-set/frontend-mode",
-    path: "/playground/token-set/frontend-mode",
-    getParentRoute: () => PlaygroundRouteRoute,
-  } as any)
-const PlaygroundPlaygroundTokenSetBackendModeRoute =
-  PlaygroundPlaygroundTokenSetBackendModeRouteImport.update({
-    id: "/playground/token-set/backend-mode",
-    path: "/playground/token-set/backend-mode",
-    getParentRoute: () => PlaygroundRouteRoute,
+const AuthenticatedEntriesEntryIdEditRoute =
+  AuthenticatedEntriesEntryIdEditRouteImport.update({
+    id: "/entries/$entryId/edit",
+    path: "/entries/$entryId/edit",
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedGroupsGroupIdEditRoute =
   AuthenticatedGroupsGroupIdEditRouteImport.update({
@@ -108,11 +90,29 @@ const AuthenticatedGroupsGroupIdEditRoute =
     path: "/groups/$groupId/edit",
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedEntriesEntryIdEditRoute =
-  AuthenticatedEntriesEntryIdEditRouteImport.update({
-    id: "/entries/$entryId/edit",
-    path: "/entries/$entryId/edit",
-    getParentRoute: () => AuthenticatedRouteRoute,
+const PlaygroundPlaygroundTokenSetBackendModeRoute =
+  PlaygroundPlaygroundTokenSetBackendModeRouteImport.update({
+    id: "/playground/token-set/backend-mode",
+    path: "/playground/token-set/backend-mode",
+    getParentRoute: () => PlaygroundRouteRoute,
+  } as any)
+const PlaygroundPlaygroundTokenSetFrontendModeRoute =
+  PlaygroundPlaygroundTokenSetFrontendModeRouteImport.update({
+    id: "/playground/token-set/frontend-mode",
+    path: "/playground/token-set/frontend-mode",
+    getParentRoute: () => PlaygroundRouteRoute,
+  } as any)
+const AuthTokenSetFrontendModeCallbackRoute =
+  AuthTokenSetFrontendModeCallbackRouteImport.update({
+    id: "/auth/token-set/frontend-mode/callback",
+    path: "/auth/token-set/frontend-mode/callback",
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AuthTokenSetFrontendModePopupCallbackRoute =
+  AuthTokenSetFrontendModePopupCallbackRouteImport.update({
+    id: "/auth/token-set/frontend-mode/popup-callback",
+    path: "/auth/token-set/frontend-mode/popup-callback",
+    getParentRoute: () => rootRouteImport,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -229,13 +229,6 @@ export interface RootRouteChildren {
 
 declare module "@tanstack/react-router" {
   interface FileRoutesByPath {
-    "/_playground": {
-      id: "/_playground"
-      path: ""
-      fullPath: "/"
-      preLoaderRoute: typeof PlaygroundRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     "/_authenticated": {
       id: "/_authenticated"
       path: ""
@@ -243,11 +236,11 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    "/login/": {
-      id: "/login/"
-      path: "/login"
-      fullPath: "/login/"
-      preLoaderRoute: typeof LoginIndexRouteImport
+    "/_playground": {
+      id: "/_playground"
+      path: ""
+      fullPath: "/"
+      preLoaderRoute: typeof PlaygroundRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/_authenticated/": {
@@ -257,39 +250,18 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    "/_authenticated/groups/": {
-      id: "/_authenticated/groups/"
-      path: "/groups"
-      fullPath: "/groups/"
-      preLoaderRoute: typeof AuthenticatedGroupsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    "/login/": {
+      id: "/login/"
+      path: "/login"
+      fullPath: "/login/"
+      preLoaderRoute: typeof LoginIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     "/_authenticated/entries/": {
       id: "/_authenticated/entries/"
       path: "/entries"
       fullPath: "/entries/"
       preLoaderRoute: typeof AuthenticatedEntriesIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    "/_playground/playground/session": {
-      id: "/_playground/playground/session"
-      path: "/playground/session"
-      fullPath: "/playground/session"
-      preLoaderRoute: typeof PlaygroundPlaygroundSessionRouteImport
-      parentRoute: typeof PlaygroundRouteRoute
-    }
-    "/_playground/playground/basic-auth": {
-      id: "/_playground/playground/basic-auth"
-      path: "/playground/basic-auth"
-      fullPath: "/playground/basic-auth"
-      preLoaderRoute: typeof PlaygroundPlaygroundBasicAuthRouteImport
-      parentRoute: typeof PlaygroundRouteRoute
-    }
-    "/_authenticated/groups/new": {
-      id: "/_authenticated/groups/new"
-      path: "/groups/new"
-      fullPath: "/groups/new"
-      preLoaderRoute: typeof AuthenticatedGroupsNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     "/_authenticated/entries/new": {
@@ -299,33 +271,40 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedEntriesNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    "/auth/token-set/frontend-mode/popup-callback": {
-      id: "/auth/token-set/frontend-mode/popup-callback"
-      path: "/auth/token-set/frontend-mode/popup-callback"
-      fullPath: "/auth/token-set/frontend-mode/popup-callback"
-      preLoaderRoute: typeof AuthTokenSetFrontendModePopupCallbackRouteImport
-      parentRoute: typeof rootRouteImport
+    "/_authenticated/groups/": {
+      id: "/_authenticated/groups/"
+      path: "/groups"
+      fullPath: "/groups/"
+      preLoaderRoute: typeof AuthenticatedGroupsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    "/auth/token-set/frontend-mode/callback": {
-      id: "/auth/token-set/frontend-mode/callback"
-      path: "/auth/token-set/frontend-mode/callback"
-      fullPath: "/auth/token-set/frontend-mode/callback"
-      preLoaderRoute: typeof AuthTokenSetFrontendModeCallbackRouteImport
-      parentRoute: typeof rootRouteImport
+    "/_authenticated/groups/new": {
+      id: "/_authenticated/groups/new"
+      path: "/groups/new"
+      fullPath: "/groups/new"
+      preLoaderRoute: typeof AuthenticatedGroupsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    "/_playground/playground/token-set/frontend-mode": {
-      id: "/_playground/playground/token-set/frontend-mode"
-      path: "/playground/token-set/frontend-mode"
-      fullPath: "/playground/token-set/frontend-mode"
-      preLoaderRoute: typeof PlaygroundPlaygroundTokenSetFrontendModeRouteImport
+    "/_playground/playground/basic-auth": {
+      id: "/_playground/playground/basic-auth"
+      path: "/playground/basic-auth"
+      fullPath: "/playground/basic-auth"
+      preLoaderRoute: typeof PlaygroundPlaygroundBasicAuthRouteImport
       parentRoute: typeof PlaygroundRouteRoute
     }
-    "/_playground/playground/token-set/backend-mode": {
-      id: "/_playground/playground/token-set/backend-mode"
-      path: "/playground/token-set/backend-mode"
-      fullPath: "/playground/token-set/backend-mode"
-      preLoaderRoute: typeof PlaygroundPlaygroundTokenSetBackendModeRouteImport
+    "/_playground/playground/session": {
+      id: "/_playground/playground/session"
+      path: "/playground/session"
+      fullPath: "/playground/session"
+      preLoaderRoute: typeof PlaygroundPlaygroundSessionRouteImport
       parentRoute: typeof PlaygroundRouteRoute
+    }
+    "/_authenticated/entries/$entryId/edit": {
+      id: "/_authenticated/entries/$entryId/edit"
+      path: "/entries/$entryId/edit"
+      fullPath: "/entries/$entryId/edit"
+      preLoaderRoute: typeof AuthenticatedEntriesEntryIdEditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     "/_authenticated/groups/$groupId/edit": {
       id: "/_authenticated/groups/$groupId/edit"
@@ -334,12 +313,33 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedGroupsGroupIdEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    "/_authenticated/entries/$entryId/edit": {
-      id: "/_authenticated/entries/$entryId/edit"
-      path: "/entries/$entryId/edit"
-      fullPath: "/entries/$entryId/edit"
-      preLoaderRoute: typeof AuthenticatedEntriesEntryIdEditRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    "/_playground/playground/token-set/backend-mode": {
+      id: "/_playground/playground/token-set/backend-mode"
+      path: "/playground/token-set/backend-mode"
+      fullPath: "/playground/token-set/backend-mode"
+      preLoaderRoute: typeof PlaygroundPlaygroundTokenSetBackendModeRouteImport
+      parentRoute: typeof PlaygroundRouteRoute
+    }
+    "/_playground/playground/token-set/frontend-mode": {
+      id: "/_playground/playground/token-set/frontend-mode"
+      path: "/playground/token-set/frontend-mode"
+      fullPath: "/playground/token-set/frontend-mode"
+      preLoaderRoute: typeof PlaygroundPlaygroundTokenSetFrontendModeRouteImport
+      parentRoute: typeof PlaygroundRouteRoute
+    }
+    "/auth/token-set/frontend-mode/callback": {
+      id: "/auth/token-set/frontend-mode/callback"
+      path: "/auth/token-set/frontend-mode/callback"
+      fullPath: "/auth/token-set/frontend-mode/callback"
+      preLoaderRoute: typeof AuthTokenSetFrontendModeCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/auth/token-set/frontend-mode/popup-callback": {
+      id: "/auth/token-set/frontend-mode/popup-callback"
+      path: "/auth/token-set/frontend-mode/popup-callback"
+      fullPath: "/auth/token-set/frontend-mode/popup-callback"
+      preLoaderRoute: typeof AuthTokenSetFrontendModePopupCallbackRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }

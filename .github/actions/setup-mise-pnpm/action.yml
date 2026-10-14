@@ -30,16 +30,12 @@ runs:
       run: echo "MISE_ENV=ci" >> "$GITHUB_ENV"
 
     - name: Setup mise
-      uses: jdx/mise-action@v4
-
-    - name: Install toolchain
-      shell: bash
-      run: mise install
+      uses: jdx/mise-action@v5
 
     - name: Restore pnpm store cache
       if: inputs.cache-mode != 'none'
       id: pnpm-cache-restore
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: ~/.local/share/pnpm/store
         key: pnpm-store-${{ runner.os }}-${{ hashFiles(inputs.lockfile) }}
@@ -54,7 +50,7 @@ runs:
     - name: Save pnpm store cache
       if: inputs.cache-mode == 'read-write' &&
         steps.pnpm-cache-restore.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v5
+      uses: actions/cache/save@v6
       with:
         path: ~/.local/share/pnpm/store
         key: ${{ steps.pnpm-cache-restore.outputs.cache-primary-key }}

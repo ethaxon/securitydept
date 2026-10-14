@@ -1,17 +1,13 @@
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use rand::TryRng;
 
-use crate::{RealIpError, RealIpResult};
+use crate::RealIpResult;
 
 /// Generate an opaque value that is safe to embed in a trusted bridge header
 /// name.
 pub fn generate_trusted_bridge_secret_bearer() -> RealIpResult<String> {
     let mut bytes = [0_u8; 32];
-    rand::rng()
-        .try_fill_bytes(&mut bytes)
-        .map_err(|error| RealIpError::RandomBytes {
-            message: error.to_string(),
-        })?;
+    rand::rng().try_fill_bytes(&mut bytes);
     Ok(URL_SAFE_NO_PAD.encode(bytes))
 }
 

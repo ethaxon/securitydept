@@ -7,9 +7,9 @@
 只有两项已提交入库的权威来源定义 release 行为：
 
 - [`securitydept-metadata.toml`](../../securitydept-metadata.toml) 是项目版本与 release-managed manifest 集合的唯一事实源。
-- [`scripts/release-cli.ts`](../../scripts/release-cli.ts) 是版本变更、npm 发布、crates 发布与 Docker tag 计算的唯一支持入口。
+- [`scripts/dev-cli.ts`](../../scripts/dev-cli.ts) 是版本变更、npm 发布、crates 发布与 Docker tag 计算的唯一支持入口。
 
-`justfile`、pre-commit hook 与 GitHub Actions 都应调用 `release-cli` 或 `just release-*`，不应再携带第二份 release channel 或 tag 推导逻辑。
+`justfile`、pre-commit hook 与 GitHub Actions 都应调用 `dev-cli` 或 `just release-*`，不应再携带第二份 release channel 或 tag 推导逻辑。
 
 ## 支持的版本形态
 
@@ -26,7 +26,7 @@ SecurityDept 只允许三种 release version：
 - `-beta.1.foo` 这类额外 prerelease 段
 - `+build.5` 这类 build metadata
 
-仓库通过 `release-cli version check` 和 `release-cli version set` 对这套规则进行强制约束。
+仓库通过 `dev-cli version check` 和 `dev-cli version set` 对这套规则进行强制约束。
 
 ## Channel 映射
 
@@ -42,19 +42,21 @@ release channel 由版本号自动推断，而不是手工传参。
 
 ## Release CLI 命令
 
+用 `mise exec -- pnpm dev-cli --help` 查看命令列表。CLI 由 Node 直接执行 TypeScript 源码，现有命令通过参数或环境变量接收输入。`pnpm release` 与现有 `just release-*` recipe 使用同一个入口。运行 `mise exec -- pnpm test:dev-cli` 可验证 CLI 行为。
+
 主要命令：
 
-- `node scripts/release-cli.ts metadata sync`
-- `node scripts/release-cli.ts version check`
-- `node scripts/release-cli.ts version set X.Y.Z[-alpha.N|-beta.N]`
-- `node scripts/release-cli.ts npm publish --mode=dry-run --report=temp/release/npm/dry-run-report.json`
-- `node scripts/release-cli.ts npm publish --mode=publish --provenance --report=temp/release/npm/publish-report.json`
-- `node scripts/release-cli.ts crates publish --mode=package --report=temp/release/crates/package-report.json`
-- `node scripts/release-cli.ts crates publish --mode=package --allow-blocked --allow-dirty --report=temp/release/crates/blocked-package-report.json`
-- `node scripts/release-cli.ts crates publish --mode=publish --report=temp/release/crates/publish-report.json`
-- `node scripts/release-cli.ts docker publish --ref=refs/tags/vX.Y.Z[-alpha.N|-beta.N]`
-- `node scripts/release-cli.ts workflow tests-preflight --format=github-output`
-- `node scripts/release-cli.ts workflow release-plan --format=github-output`
+- `node scripts/dev-cli.ts metadata sync`
+- `node scripts/dev-cli.ts version check`
+- `node scripts/dev-cli.ts version set X.Y.Z[-alpha.N|-beta.N]`
+- `node scripts/dev-cli.ts npm publish --mode=dry-run --report=temp/release/npm/dry-run-report.json`
+- `node scripts/dev-cli.ts npm publish --mode=publish --provenance --report=temp/release/npm/publish-report.json`
+- `node scripts/dev-cli.ts crates publish --mode=package --report=temp/release/crates/package-report.json`
+- `node scripts/dev-cli.ts crates publish --mode=package --allow-blocked --allow-dirty --report=temp/release/crates/blocked-package-report.json`
+- `node scripts/dev-cli.ts crates publish --mode=publish --report=temp/release/crates/publish-report.json`
+- `node scripts/dev-cli.ts docker publish --ref=refs/tags/vX.Y.Z[-alpha.N|-beta.N]`
+- `node scripts/dev-cli.ts workflow tests-preflight --format=github-output`
+- `node scripts/dev-cli.ts workflow release-plan --format=github-output`
 
 行为规则：
 
@@ -93,7 +95,7 @@ release channel 由版本号自动推断，而不是手工传参。
 
 release 块里不再显式传 prerelease 标签。当前版本号本身已经携带阶段信息，因此 `just release-npm-dry-run`、`just release-npm-publish` 之类命令都应自动推断 channel。
 
-Rust Kubernetes e2e helpers 通过 `scripts/test-cli.ts kube ...` 进入，底层由 `scripts/lib/kube-test-resources.ts` 与 `scripts/lib/kube-test-runner.ts` 承担。CLI 使用 Dockerode 管理 Docker resources，对 SecurityDept 自有本地测试资源打 `securitydept.test=true` 标签，并提供：
+Rust Kubernetes e2e helpers 通过 `scripts/dev-cli.ts kube ...` 进入，底层由 `scripts/lib/kube-test-resources.ts` 与 `scripts/lib/kube-test-runner.ts` 承担。CLI 使用 Dockerode 管理 Docker resources，对 SecurityDept 自有本地测试资源打 `securitydept.test=true` 标签，并提供：
 
 - `just ensure-kube-test-helper`
 - `just e2e-rs`
@@ -110,20 +112,20 @@ release 相关 workflow 必须遵循：
 - `tests.yml` 拥有仓库验证。它在 `main`、`release`、`v*.*.*` tag、指向 `main` 的 pull request 与 manual dispatch 上运行，并上传 `tests-workflow-report`，方便 release run 按源 SHA 审计。`release` 分支 push 的 Tests 全部成功后，由 `tests.yml` 使用 `workflow_dispatch` 调度 `.github/workflows/release.yml`，并把 source ref/SHA 与 publish toggles 显式传入。
 - `release.yml` 是唯一 release/build/publish 入口，且只通过 `workflow_dispatch` 进入。
 - 背景说明：crates.io trusted publishing 不支持 `workflow_run` 触发事件，因此自动发布路径必须在 `tests.yml` 成功后 dispatch `release.yml`，而不是直接从 `workflow_run` 请求 OIDC。
-- `release.yml` 拥有 source publish gate：它通过 `release-cli workflow release-plan` 解析 source，运行 `release-cli version check`，比较 checked-in version 与 expected tag，并在任何 publish job 运行前校验 tag 或 `release` 分支 source lineage。
+- `release.yml` 拥有 source publish gate：它通过 `dev-cli workflow release-plan` 解析 source，运行 `dev-cli version check`，比较 checked-in version 与 expected tag，并在任何 publish job 运行前校验 tag 或 `release` 分支 source lineage。
 - `release` 分支 publish 是当前自动发布主路径。它的 expected tag policy 是 `create-after-publish`：`release-plan` 与 `validate-release-ref` 会报告 expected tag 状态，发布前允许 expected tag 缺失；如果 expected tag 已存在，则必须已经指向所选 source SHA，否则发布前失败。
 - 所有被选择的 publish jobs 成功后，`release-tag` job 会为 `release` 分支 source 创建并推送 expected `vX.Y.Z[-alpha.N|-beta.N]` tag。在 release 分支路径中，tag 是发布结果与审计锚点；如需针对 tag 或其它 source 进行审计/重跑，必须手动 dispatch `release.yml` 并让同一 release gate 通过。
 - `release.yml` 的 `workflow_dispatch` 只有在所选 source 通过同一 release gate 后才可发布；manual toggles 决定 npm、crates 与 Docker publish job 是否运行。
-- 本地 `act` run 会由 `release-cli workflow release-plan` 通过 `ACT=true` 或 `SECURITYDEPT_LOCAL_ACTIONS=true` 识别，并输出 `local_run=true`。Workflow 保持同一 job graph，但 publish jobs 会切到本地安全行为：npm 使用 `--mode=dry-run`，crates 停在 package gate 并把 package report 复制为 publish report，Docker 只在本地 build/load runtime image，不登录也不 push。
+- `dev-cli workflow release-plan` 通过 `ACT=true` 或 `SECURITYDEPT_LOCAL_ACTIONS=true` 识别本地运行，并输出 `local_run=true`。npm 使用 `--mode=dry-run`，crates 停在 package gate，Docker 只构建并加载 `linux/amd64` 镜像 `securitydept-runtime:local`。本地 runner 需提供 Linux x86-64 环境，并支持 job 间传递制品；不会登录 registry、推送镜像或发布 manifest。
 - 本地 `act` release source validation 会保留 version/tag shape 校验，但不执行远程 `origin/release` fetch。真实 GitHub run 仍会在发布前强制校验 source 可从 `origin/release` 到达。
 - 真实 npm OIDC publish 发生在 `release.yml` 内的 `npm-release` job，并使用 `npm-release` environment。npm trusted publisher 配置因此必须把 publishable packages 绑定到 `.github/workflows/release.yml` 和 `npm-release`。
-- `npm-release` 是唯一允许请求 npm `id-token: write` 的 job；它从已验证 source 构建 TypeScript SDK packages，并通过 `release-cli npm publish --mode=publish --provenance --report=...` 发布。
-- crates publish 调用 `release-cli crates publish`；package gate 不得带 `--allow-blocked`，publish job 不允许带 `--allow-dirty` 或 `--allow-blocked`，并通过 `rust-lang/crates-io-auth-action@v1` 使用 crates.io trusted publishing。
+- `npm-release` 是唯一允许请求 npm `id-token: write` 的 job；它从已验证 source 构建 TypeScript SDK packages，并通过 `dev-cli npm publish --mode=publish --provenance --report=...` 发布。
+- crates publish 调用 `dev-cli crates publish`；package gate 不得带 `--allow-blocked`，publish job 不允许带 `--allow-dirty` 或 `--allow-blocked`，并通过 `rust-lang/crates-io-auth-action@v1` 使用 crates.io trusted publishing。
 - 真实 crates.io OIDC publish 发生在 `release.yml` 内的 `crates-release` job，并使用 `crates-io-release` environment。crates.io trusted publisher 配置必须把 publishable crates 绑定到 `.github/workflows/release.yml` 和 `crates-io-release`。
 - `crates-release` 是唯一允许请求 crates.io `id-token: write` 的 job；它先运行 `crates publish --mode=package`，再通过 `rust-lang/crates-io-auth-action@v1` 交换 GitHub OIDC，最后运行 `crates publish --mode=publish`。Package 与 publish report 会分别上传。
-- Docker release publish 在单一 `docker-release` job 内采用 artifact-first：该 job 先在 Docker 外构建 `securitydept-server`、`securitydept-cli` 与 web UI，把输入整理到 `release-runtime/`，再在同一 job 内使用 `Dockerfile.runtime` 组装镜像。
-- `Dockerfile.runtime` 是 release Docker path。它基于 Debian slim，以匹配 GitHub Ubuntu runner 上构建出的 GNU/glibc binary。现有 cargo-chef / Alpine `Dockerfile` 继续保留为 full-build 诊断 fallback，不是 release publish 主路径。
-- Docker tag 仍由 `release-cli docker publish --format=github-output` 计算，再传给 `docker/build-push-action`。当 source 是 `refs/heads/release` 时，Docker tag 计算使用 `refs/tags/<expected-tag>`，因此 release 分支发布也会产出版本与 channel tags（`vX.Y.Z...`、`vX.Y`、`vX`、`rc` / `nightly` / `latest`）以及不可变的 `sha-*` tag。
+- 发布门禁通过后，`docker-webui` 只构建一次静态资源，与 `docker-rust` 并行。后者在 Ubuntu 24.04 的 amd64 和 arm64 runner 上分别原生编译 `securitydept-server` 和 `securitydept-cli`。`docker-platform` 将对应架构的二进制及共享 WebUI 制品放入 `temp/release-runtime/`，用 `Dockerfile.runtime` 组装镜像。各架构仅按 digest 推送；两个二进制及 WebUI 通过 smoke test 后才交接 digest。
+- 只有两个架构均成功，`docker-release` 才发布多架构 manifest。标签和 OCI labels 仍由 `dev-cli docker publish` 计算。`refs/heads/release` 使用 `refs/tags/<expected-tag>` 计算标签，既有的版本、渠道和不可变 `sha-*` 标签都指向同一个双架构 manifest。`docker-publish-report` 记录发布计划、各架构 digest 和 manifest 元数据，不重复上传构建制品。
+- 两条路径的最终镜像均使用 Debian Trixie slim。`Dockerfile.runtime` 仅复制制品；根 `Dockerfile` 是源码构建备用入口。它用 mise 安装 Rust（`rust-toolchain.toml`）、Node（`mise.toml`）、pnpm（根 `package.json`）和 `cargo-chef`（`mise.docker.toml`）。最终镜像不含构建工具链。
 - 单独的 npm、crates、Docker 与 common-CI workflow 不再是 active release entrypoint。后续若重新引入，必须同步更新本文档并明确迁移 trusted-publisher binding。
 
 ## Cache 与 Artifact 规则
@@ -138,11 +140,12 @@ release 相关 workflow 必须遵循：
 	| Cache key profile | Read-write owner | Consumers | 说明 |
 	| --- | --- | --- | --- |
 	| `securitydept-rust-${runner.os}-${cache_scope}-debug` | Tests workflow 的 `rust-debug-cache-prime` job | clippy、Rust tests、E2E prebuild，以及 `release.yml` 中 `crates-release` 的 read-only restore | `cache_scope` 使用 `pr-mainline`、`mainline` 等有限共享车道，不为每个 PR/branch 单独建 key |
-	| `securitydept-rust-${runner.os}-${cache_scope}-release` in `release.yml` | `docker-release`，仅在 `publish_docker=true` 时运行 | 同一个 `docker-release` job 内的 runtime binary build | 只有新增 consumer 需要共享 release-profile cache 时才拆出 prime job |
+	| `securitydept-rust-${runner.os}-${cache_scope}-release` in `release.yml` | `docker-rust` amd64 | 原生 amd64 运行时二进制编译 | 保留原有 release 缓存范围 |
+	| `securitydept-rust-${runner.os}-${cache_scope}-release-arm64` in `release.yml` | `docker-rust` arm64 | 原生 arm64 运行时二进制编译 | 与 amd64 独立 |
 
 	表中 owner 以外的 job 只能 read-only restore 或不接触该 key。
 
-- Docker buildx cache 仍只用于 Docker layer。JS/TS 构建产物在组装 runtime image 前通过 release scope 的 Turborepo cache 恢复。
+- Docker buildx 逐架构缓存运行镜像层（`docker-runtime-amd64` 与 `docker-runtime-arm64`）。打包 job 只消费制品，不安装 Rust 或 Node，也不恢复编译缓存。
 
 ## 本地执行顺序
 
@@ -159,7 +162,7 @@ release 相关 workflow 必须遵循：
 1. `mise exec --command "just release-version-set X.Y.Z[-alpha.N|-beta.N]"`
 2. `mise exec --command "just release-version-check"`
 
-本地 workflow 模拟时，优先使用封装好的 `just action-release-validate` 和 `just action-release-dry-run`，它们会调用 `scripts/actions-cli.ts`。`just action-release-run` 在移除 act-js 集成后暂时禁用，等待后续接入新的本地 workflow runner。Release publish jobs 的本地模拟仍必须走 dry-run/package/build 路径，不能推送到 npm、crates.io 或 GHCR。
+本地 workflow 模拟时，优先使用封装好的 `just action-release-validate` 和 `just action-release-dry-run`，它们会调用 `dev-cli actions release`。`just action-release-run` 在移除 act-js 集成后暂时禁用，等待后续接入新的本地 workflow runner。Release publish jobs 的本地模拟仍必须走 dry-run/package/build 路径，不能推送到 npm、crates.io 或 GHCR。
 
 示例验证命令：
 
@@ -177,7 +180,7 @@ Publish toggles 默认值是 `false`，与 `release.yml` manual dispatch 默认�
 
 当 release 规则发生变化时：
 
-- 先改 `release-cli`
+- 先改 `dev-cli`
 - 再改 workflow、`justfile` 与 `justfiles/*.just`，让它们调用共享逻辑，而不是重新抄一份规则
 - 最后同步更新本文档和 [AGENTS.md](../../AGENTS.md) 中的摘要规则
 

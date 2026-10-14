@@ -2,8 +2,8 @@ repos:
   - repo: local
     hooks:
       - id: release-cli-version-check
-        name: release-cli version check
-        entry: node scripts/release-cli.ts version check
+        name: dev-cli version check
+        entry: node scripts/dev-cli.ts version check
         language: system
         pass_filenames: false
         stages: [ commit ]

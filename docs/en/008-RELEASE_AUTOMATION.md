@@ -7,9 +7,9 @@ This document is the operational reference for SecurityDept release automation. 
 Only two checked-in authorities define release behavior:
 
 - [`securitydept-metadata.toml`](../../securitydept-metadata.toml) is the checked-in source of truth for the project version and the set of release-managed manifests.
-- [`scripts/release-cli.ts`](../../scripts/release-cli.ts) is the only supported entrypoint for version changes, npm publishing, crates publishing, and Docker tag calculation.
+- [`scripts/dev-cli.ts`](../../scripts/dev-cli.ts) is the only supported entrypoint for version changes, npm publishing, crates publishing, and Docker tag calculation.
 
-`justfile`, pre-commit hooks, and GitHub Actions should call `release-cli` or `just release-*` recipes. They should not carry a second copy of release-channel or tag-derivation logic.
+`justfile`, pre-commit hooks, and GitHub Actions should call `dev-cli` or `just release-*` recipes. They should not carry a second copy of release-channel or tag-derivation logic.
 
 ## Supported Version Shapes
 
@@ -26,7 +26,7 @@ Rejected shapes include:
 - extra prerelease segments such as `-beta.1.foo`
 - build metadata such as `+build.5`
 
-The repository enforces this through `release-cli version check` and `release-cli version set`.
+The repository enforces this through `dev-cli version check` and `dev-cli version set`.
 
 ## Channel Mapping
 
@@ -42,19 +42,21 @@ Release channels are inferred from the version, not passed manually.
 
 ## Release CLI Commands
 
+Run `mise exec -- pnpm dev-cli --help` to list commands. The CLI uses Node to run the TypeScript source directly, and all current commands take their inputs from arguments or the environment. `pnpm release` and the existing `just release-*` recipes use the same entrypoint. Run `mise exec -- pnpm test:dev-cli` to verify CLI behavior.
+
 Primary commands:
 
-- `node scripts/release-cli.ts metadata sync`
-- `node scripts/release-cli.ts version check`
-- `node scripts/release-cli.ts version set X.Y.Z[-alpha.N|-beta.N]`
-- `node scripts/release-cli.ts npm publish --mode=dry-run --report=temp/release/npm/dry-run-report.json`
-- `node scripts/release-cli.ts npm publish --mode=publish --provenance --report=temp/release/npm/publish-report.json`
-- `node scripts/release-cli.ts crates publish --mode=package --report=temp/release/crates/package-report.json`
-- `node scripts/release-cli.ts crates publish --mode=package --allow-blocked --allow-dirty --report=temp/release/crates/blocked-package-report.json`
-- `node scripts/release-cli.ts crates publish --mode=publish --report=temp/release/crates/publish-report.json`
-- `node scripts/release-cli.ts docker publish --ref=refs/tags/vX.Y.Z[-alpha.N|-beta.N]`
-- `node scripts/release-cli.ts workflow tests-preflight --format=github-output`
-- `node scripts/release-cli.ts workflow release-plan --format=github-output`
+- `node scripts/dev-cli.ts metadata sync`
+- `node scripts/dev-cli.ts version check`
+- `node scripts/dev-cli.ts version set X.Y.Z[-alpha.N|-beta.N]`
+- `node scripts/dev-cli.ts npm publish --mode=dry-run --report=temp/release/npm/dry-run-report.json`
+- `node scripts/dev-cli.ts npm publish --mode=publish --provenance --report=temp/release/npm/publish-report.json`
+- `node scripts/dev-cli.ts crates publish --mode=package --report=temp/release/crates/package-report.json`
+- `node scripts/dev-cli.ts crates publish --mode=package --allow-blocked --allow-dirty --report=temp/release/crates/blocked-package-report.json`
+- `node scripts/dev-cli.ts crates publish --mode=publish --report=temp/release/crates/publish-report.json`
+- `node scripts/dev-cli.ts docker publish --ref=refs/tags/vX.Y.Z[-alpha.N|-beta.N]`
+- `node scripts/dev-cli.ts workflow tests-preflight --format=github-output`
+- `node scripts/dev-cli.ts workflow release-plan --format=github-output`
 
 Behavioral rules:
 
@@ -92,7 +94,7 @@ Imported recipes still execute from the root justfile working directory. Complex
 
 The release block intentionally avoids explicit prerelease tags. The current version already carries the stage, so commands such as `just release-npm-dry-run` and `just release-npm-publish` should infer the correct channel automatically.
 
-Rust Kubernetes e2e helpers are routed through `scripts/test-cli.ts kube ...`, backed by `scripts/lib/kube-test-resources.ts` and `scripts/lib/kube-test-runner.ts`. The CLI uses Dockerode for Docker resource management, applies `securitydept.test=true` labels to SecurityDept-owned local test resources, and provides:
+Rust Kubernetes e2e helpers are routed through `scripts/dev-cli.ts kube ...`, backed by `scripts/lib/kube-test-resources.ts` and `scripts/lib/kube-test-runner.ts`. The CLI uses Dockerode for Docker resource management, applies `securitydept.test=true` labels to SecurityDept-owned local test resources, and provides:
 
 - `just ensure-kube-test-helper`
 - `just e2e-rs`
@@ -109,20 +111,20 @@ Release-related workflows must follow these rules:
 - `tests.yml` owns repository verification. It runs on `main`, `release`, `v*.*.*` tags, pull requests to `main`, and manual dispatch. It writes `tests-workflow-report` so release runs can be audited against the source SHA they depend on. After every successful `release` branch push run, `tests.yml` dispatches `.github/workflows/release.yml` through `workflow_dispatch` with explicit source ref/SHA and publish toggles.
 - `release.yml` is the only release/build/publish entrypoint. It starts through `workflow_dispatch` only.
 - Background: crates.io trusted publishing does not support the `workflow_run` trigger event, so the automated path must dispatch `release.yml` after a successful `tests.yml` run instead of requesting OIDC from `workflow_run`.
-- `release.yml` owns the source publish gate: it resolves the source with `release-cli workflow release-plan`, runs `release-cli version check`, compares the checked-in version to the expected tag, and verifies tag or `release` branch source lineage before any publish job can run.
+- `release.yml` owns the source publish gate: it resolves the source with `dev-cli workflow release-plan`, runs `dev-cli version check`, compares the checked-in version to the expected tag, and verifies tag or `release` branch source lineage before any publish job can run.
 - `release` branch publish is the primary automated path. Its expected tag policy is `create-after-publish`: `release-plan` and `validate-release-ref` report the expected tag status, a missing expected tag is allowed before publish, and an existing expected tag must already point to the selected source SHA or the release fails before publishing.
 - After all selected publish jobs succeed, the `release-tag` job creates and pushes the expected `vX.Y.Z[-alpha.N|-beta.N]` tag for `release` branch sources. On the release branch path, the tag is the release result and audit anchor; auditing or retrying a tag or another source requires manually dispatching `release.yml` and passing the same release gate.
 - `workflow_dispatch` on `release.yml` may publish only when the selected source passes the same release gate; manual toggles choose whether npm, crates, and Docker publish jobs run.
-- Local `act` runs are detected by `release-cli workflow release-plan` through `ACT=true` or `SECURITYDEPT_LOCAL_ACTIONS=true` and emit `local_run=true`. The workflow keeps the same job graph, but publish jobs switch to local-safe behavior: npm uses `--mode=dry-run`, crates stop at the package gate and copy that report as the publish report, and Docker builds/loads the runtime image locally without logging in or pushing.
+- Local `act` runs are detected by `dev-cli workflow release-plan` through `ACT=true` or `SECURITYDEPT_LOCAL_ACTIONS=true` and emit `local_run=true`. npm uses `--mode=dry-run`, crates stop at the package gate, and Docker builds and loads only `linux/amd64` as `securitydept-runtime:local`. The runner must present a Linux x86-64 environment and support artifact transfer between jobs. There is no registry login, push, or manifest publication.
 - Local `act` release source validation keeps version/tag shape checks but avoids remote `origin/release` fetches. Real GitHub runs still enforce release-branch reachability against `origin/release` before publishing.
 - real npm OIDC publish runs in the `npm-release` job inside `release.yml` with the `npm-release` environment. npm trusted publisher configuration must therefore bind publishable packages to `.github/workflows/release.yml` and `npm-release`.
-- `npm-release` is the only job that may request npm `id-token: write`; it builds the TypeScript SDK packages from the validated source and publishes with `release-cli npm publish --mode=publish --provenance --report=...`.
-- crates publish uses `release-cli crates publish`; package gates must not use `--allow-blocked`, publish jobs keep `--allow-dirty` and `--allow-blocked` out, and `rust-lang/crates-io-auth-action@v1` enables crates.io trusted publishing.
+- `npm-release` is the only job that may request npm `id-token: write`; it builds the TypeScript SDK packages from the validated source and publishes with `dev-cli npm publish --mode=publish --provenance --report=...`.
+- crates publish uses `dev-cli crates publish`; package gates must not use `--allow-blocked`, publish jobs keep `--allow-dirty` and `--allow-blocked` out, and `rust-lang/crates-io-auth-action@v1` enables crates.io trusted publishing.
 - real crates.io OIDC publish runs in the `crates-release` job inside `release.yml` with the `crates-io-release` environment. crates.io trusted publisher configuration must bind publishable crates to `.github/workflows/release.yml` and `crates-io-release`.
 - `crates-release` is the only job that may request crates.io `id-token: write`; it runs `crates publish --mode=package`, exchanges GitHub OIDC through `rust-lang/crates-io-auth-action@v1`, then runs `crates publish --mode=publish`. Package and publish reports are uploaded separately.
-- Docker release publishing is artifact-first inside the single `docker-release` job: the job builds `securitydept-server`, `securitydept-cli`, and the web UI outside Docker, stages them under `release-runtime/`, then builds `Dockerfile.runtime` in the same job.
-- `Dockerfile.runtime` is the release Docker path. It is Debian slim based to match the GNU/glibc binaries built on GitHub Ubuntu runners. The existing cargo-chef/Alpine `Dockerfile` remains a full-build diagnostic fallback, not the release publish path.
-- Docker tag calculation still comes from `release-cli docker publish --format=github-output` and feeds the resulting tags/labels directly into `docker/build-push-action`. When the source is `refs/heads/release`, Docker tag calculation uses `refs/tags/<expected-tag>` so release-branch publishes also produce the version and channel tags (`vX.Y.Z...`, `vX.Y`, `vX`, `rc` / `nightly` / `latest`) plus the immutable `sha-*` tag.
+- After the release gate, `docker-webui` builds static assets once while `docker-rust` builds `securitydept-server` and `securitydept-cli` natively on Ubuntu 24.04 amd64 and arm64. `docker-platform` downloads the corresponding binaries and shared WebUI, stages them under `temp/release-runtime/`, and assembles `Dockerfile.runtime`. Each platform pushes only by digest and smoke-tests both binaries and the WebUI before handing off the digest.
+- `docker-release` publishes a multi-platform manifest only after both platform jobs succeed. `dev-cli docker publish` still owns tags and labels. For `refs/heads/release`, it uses `refs/tags/<expected-tag>` so version, channel, and immutable `sha-*` tags all point to the same two-platform manifest. `docker-publish-report` contains the publish plan, platform digests, and manifest metadata, not a duplicate of the build artifacts.
+- Both runtime images use Debian Trixie slim. `Dockerfile.runtime` copies artifacts only; the root `Dockerfile` is a source-build fallback. Its build stages use mise for Rust (from `rust-toolchain.toml`), Node (from `mise.toml`), pnpm (from root `package.json`), and `cargo-chef` (from `mise.docker.toml`). The final images do not contain the build toolchains.
 - standalone npm, crates, Docker, and common-CI workflows are not active release entrypoints. Reintroducing one requires updating this document and moving trusted-publisher bindings deliberately.
 
 ## Cache And Artifact Rules
@@ -137,11 +139,12 @@ Release-related workflows must follow these rules:
 	| Cache key profile | Read-write owner | Consumers | Notes |
 	| --- | --- | --- | --- |
 	| `securitydept-rust-${runner.os}-${cache_scope}-debug` | the Tests workflow `rust-debug-cache-prime` job | clippy, Rust tests, E2E prebuild, and `release.yml` `crates-release` read-only restore | `cache_scope` uses bounded shared lanes such as `pr-mainline` and `mainline`, rather than one key per PR/branch |
-	| `securitydept-rust-${runner.os}-${cache_scope}-release` in `release.yml` | `docker-release` when `publish_docker=true` | runtime binary builds inside the same `docker-release` job | split out a prime job only if additional consumers need the same release-profile cache |
+	| `securitydept-rust-${runner.os}-${cache_scope}-release` in `release.yml` | `docker-rust` amd64 | native amd64 runtime binaries | preserves the existing release cache scope |
+	| `securitydept-rust-${runner.os}-${cache_scope}-release-arm64` in `release.yml` | `docker-rust` arm64 | native arm64 runtime binaries | independent from amd64 |
 
 	Jobs outside the listed owner restore read-only or do not touch the key.
 
-- Docker buildx cache remains scoped to Docker layers. JS/TS build artifacts are restored through the release-scoped Turborepo cache before the runtime image is assembled.
+- Docker buildx cache is scoped to runtime image layers per platform (`docker-runtime-amd64` and `docker-runtime-arm64`). Packaging jobs consume artifacts and do not install Rust or Node or restore compiler caches.
 
 ## Local Workflow
 
@@ -158,7 +161,7 @@ If the version needs to move first:
 1. `mise exec --command "just release-version-set X.Y.Z[-alpha.N|-beta.N]"`
 2. `mise exec --command "just release-version-check"`
 
-For local workflow simulation, prefer the `just` wrappers around `scripts/actions-cli.ts`: `just action-release-validate` and `just action-release-dry-run`. `just action-release-run` is temporarily disabled while the project replaces the removed act-js integration with the planned local workflow runner. Release publish jobs must still use local dry-run/package/build paths for local simulation and must not push to npm, crates.io, or GHCR.
+For local workflow simulation, prefer the `just` wrappers around `dev-cli actions release`: `just action-release-validate` and `just action-release-dry-run`. `just action-release-run` is temporarily disabled while the project replaces the removed act-js integration with the planned local workflow runner. Release publish jobs must still use local dry-run/package/build paths for local simulation and must not push to npm, crates.io, or GHCR.
 
 Example validation commands:
 
@@ -176,7 +179,7 @@ Publish toggles default to `false`, matching `release.yml` manual dispatch defau
 
 When release rules change:
 
-- update `release-cli` first
+- update `dev-cli` first
 - update workflows, `justfile`, and `justfiles/*.just` to call into that logic instead of duplicating it
 - update this document and the summary rule in [AGENTS.md](../../AGENTS.md)
 

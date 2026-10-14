@@ -4,6 +4,7 @@
 		"outDir": "./dist-tsc/scripts",
 		"types": ["node"],
 		"allowImportingTsExtensions": true,
+		"erasableSyntaxOnly": true,
 		"skipLibCheck": true
 	},
 	"include": [

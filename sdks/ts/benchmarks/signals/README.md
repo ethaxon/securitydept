@@ -7,14 +7,13 @@ Use the repository's `mise.toml` toolchain from the root:
 ```sh
 mise exec -- pnpm bench:sdks
 mise exec -- pnpm test:sdks
-# Filter timing cases and compare with a previously saved Vitest result.
+# Filter timing cases.
 mise exec -- pnpm bench:sdks -t 'diamond|dynamic-dependencies'
-mise exec -- pnpm bench:sdks --compare "$PWD/temp/signal-benchmark/previous.json"
 # Select a historical Signal source baseline explicitly.
 SIGNAL_BASELINE=<commit> mise exec -- pnpm bench:sdks
 ```
 
-`sdks/ts/vitest.config.ts` includes the regular SDK and Signal projects. `vitest.bench.config.ts` uses the installed Vitest 4 API (`bench`, `benchmark.include`, `includeSamples`, `outputJson`). [Vitest benchmark configuration](https://vitest.dev/config/benchmark) is the reference; newer online documentation may describe APIs absent in this installed version. Timing benchmarks run serially; diagnostic tests are included in the normal SDK test command. Use `pnpm --filter @securitydept/ts-sdks exec vitest bench --config vitest.config.ts` for watch mode. Save `vitest.json` before another run when using `--compare`.
+`sdks/ts/vitest.config.ts` includes the regular SDK and Signal projects. Timing benchmarks run serially using the Vitest 5 [benchmark fixture](https://vitest.dev/guide/benchmarking); diagnostic tests are included in the normal SDK test command. Use `pnpm --filter @securitydept/ts-sdks exec vitest bench --config vitest.config.ts` for watch mode. The one-shot command saves benchmark data in the JSON test report's `benchmarks` fields. Save reports under distinct names to compare runs; Vitest 5 no longer accepts `--compare`.
 
 - `signals.bench.mjs`: 25 timing workloads covering state, cached/dirty computed, dynamic dependencies, deep/wide/diamond/layered graphs, creation, unrelated writes, synchronous watch, coalesced/microtask watch and lossless Rx interop. Each Tinybench invocation performs **256 operations** to amortize timer overhead; reported latency/throughput is per batch. Each task uses 150 ms warm-up and 500 ms measurement. Fixture assertions and teardown stay outside timing.
 - `diagnostics.test.mjs`: workload correctness for five adapters, four retained-memory workloads per adapter, and production GC collection. Memory and GC use isolated Node processes with `--expose-gc`, not benchmark latency measurements. Memory retains 30,000 items per sample, three samples; GC drops 20,000 computeds per round, four rounds, half subscribed/unsubscribed first, and requires at least 99% collection plus live-value coherence.

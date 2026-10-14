@@ -83,7 +83,7 @@ export default async function setup(project) {
 					),
 				).devDependencies,
 				method:
-					"Vitest 4/Tinybench; 256 operations per timing sample; shared current support modules; retained memory and collection measured separately in isolated Node processes.",
+					"Vitest 5/Tinybench; 256 operations per timing sample; shared current support modules; retained memory and collection measured separately in isolated Node processes.",
 			},
 			null,
 			2,

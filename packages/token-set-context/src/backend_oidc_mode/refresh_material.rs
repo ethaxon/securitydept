@@ -64,12 +64,11 @@ impl fmt::Debug for AeadRefreshMaterialProtector {
 
 impl AeadRefreshMaterialProtector {
     pub fn from_master_key(master_key: &str) -> Result<Self, RefreshMaterialError> {
-        let master_key =
-            orion::aead::SecretKey::from_slice(master_key.as_bytes()).map_err(|e| {
-                RefreshMaterialError::InvalidConfig {
-                    message: format!("failed to parse master key: {e}"),
-                }
-            })?;
+        let master_key = orion::aead::SecretKey::try_from(master_key.as_bytes()).map_err(|e| {
+            RefreshMaterialError::InvalidConfig {
+                message: format!("failed to parse master key: {e}"),
+            }
+        })?;
 
         Ok(Self { master_key })
     }

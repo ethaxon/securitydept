@@ -3,7 +3,8 @@ use std::sync::Arc;
 use no_way_jose_core::jwk::{Jwk, JwkSet, KeyUse, ToJwk};
 use no_way_jose_ecdh_es::{EcPrivateKey, ecdh_es};
 use no_way_jose_rsa::rsa_oaep_256;
-use rsa::{RsaPrivateKey, pkcs1::DecodeRsaPrivateKey, pkcs8::DecodePrivateKey};
+use pkcs1::DecodeRsaPrivateKey;
+use rsa::{RsaPrivateKey, pkcs8::DecodePrivateKey};
 use securitydept_creds::{
     JwtClaimsTrait, JwtValidation, TokenData, verify_token_rfc9068_with_jwks,
 };

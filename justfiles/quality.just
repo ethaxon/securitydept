@@ -14,7 +14,7 @@ fix-ts:
     pnpm lint-fix
 
 fix-docsite-symlink:
-    node docsite/scripts/fix-docsite-symlink.ts
+    node scripts/dev-cli.ts docs sync-symlink
 
 fix-release-metadata:
     just release-cli metadata sync

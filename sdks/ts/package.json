@@ -7,7 +7,7 @@
 		"test": "vitest run --config vitest.config.ts",
 		"test:watch": "vitest --config vitest.config.ts",
 		"typecheck": "tsc -b --pretty false",
-		"bench": "vitest bench --run --config vitest.config.ts"
+		"bench": "vitest bench --run --config vitest.config.ts --reporter=default --reporter=json --outputFile.json=../../temp/signal-benchmark/vitest.json"
 	},
 	"devDependencies": {
 		"@securitydept/e2e-utils": "workspace:*",

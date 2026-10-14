@@ -27,6 +27,7 @@ jwe = [
     "dep:no-way-jose-rsa",
     "dep:p256",
     "dep:p384",
+    "dep:pkcs1",
     "dep:rsa",
 ]
 
@@ -54,6 +55,7 @@ no-way-jose-ecdh-es = { workspace = true, optional = true }
 no-way-jose-rsa = { workspace = true, optional = true }
 p256 = { workspace = true, optional = true }
 p384 = { workspace = true, optional = true }
+pkcs1 = { workspace = true, optional = true }
 rsa = { workspace = true, optional = true }
 http = { workspace = true }
 

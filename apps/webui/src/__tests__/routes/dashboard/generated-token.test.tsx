@@ -62,22 +62,21 @@ describe("generated token copying", () => {
 		expect(container.querySelector('[role="alert"]')).toBeNull();
 	});
 
-	it.each([
-		undefined,
-		{},
-		{ writeText: true },
-	])("provides manual copying when the clipboard API is unavailable: %s", async (clipboard) => {
-		setClipboard(clipboard);
-		await copy();
-		expect(container.querySelector('[role="alert"]')?.textContent).toContain(
-			"Ctrl+C / Cmd+C",
-		);
-		const input = container.querySelector("input");
-		expect(input?.readOnly).toBe(true);
-		expect(document.activeElement).toBe(input);
-		expect(input?.selectionStart).toBe(0);
-		expect(input?.selectionEnd).toBe("test-token".length);
-	});
+	it.each([undefined, {}, { writeText: true }])(
+		"provides manual copying when the clipboard API is unavailable: %s",
+		async (clipboard) => {
+			setClipboard(clipboard);
+			await copy();
+			expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+				"Ctrl+C / Cmd+C",
+			);
+			const input = container.querySelector("input");
+			expect(input?.readOnly).toBe(true);
+			expect(document.activeElement).toBe(input);
+			expect(input?.selectionStart).toBe(0);
+			expect(input?.selectionEnd).toBe("test-token".length);
+		},
+	);
 
 	it("handles rejected writes, supports reselecting, and allows retry", async () => {
 		const writeText = vi

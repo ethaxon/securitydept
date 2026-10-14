@@ -10,8 +10,8 @@ repository = "https://github.com/ethaxon/securitydept"
 homepage = "https://securitydept.ethaxon.com/"
 documentation = "https://docs.rs/securitydept-creds"
 readme = "README.md"
-keywords = ["auth","oauth","oidc","security","token"]
-categories = ["authentication","network-programming","web-programming"]
+keywords = ["auth", "oauth", "oidc", "security", "token"]
+categories = ["authentication", "network-programming", "web-programming"]
 [features]
 jwk = []
 oidc = ["dep:openidconnect"]
@@ -35,8 +35,6 @@ securitydept-utils = { version = "~0.3.4", path = "../utils" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 snafu = { workspace = true }
-tokio = { workspace = true, features = ["rt", "sync"] }
-tracing = { workspace = true }
 base64 = { workspace = true }
 http = { workspace = true }
 argon2 = { workspace = true }

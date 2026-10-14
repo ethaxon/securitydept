@@ -7,45 +7,42 @@ import { FrontendOidcModeErrorCode } from "../client/error-codes";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("frontend OIDC Web Crypto capabilities", () => {
-	it.each([
-		undefined,
-		null,
-		{},
-		{ getRandomValues: true },
-	])("reports unavailable random generation for %s", (crypto) => {
-		expect(() =>
-			assertFrontendOidcCryptoCapabilities({
-				crypto,
-				isSecureContext: undefined,
-				pkceEnabled: false,
-			}),
-		).toThrow(
-			expect.objectContaining({
-				kind: ClientErrorKind.Configuration,
-				code: FrontendOidcModeErrorCode.WebCryptoUnavailable,
-				message: expect.stringContaining("crypto.getRandomValues"),
-			}),
-		);
-	});
+	it.each([undefined, null, {}, { getRandomValues: true }])(
+		"reports unavailable random generation for %s",
+		(crypto) => {
+			expect(() =>
+				assertFrontendOidcCryptoCapabilities({
+					crypto,
+					isSecureContext: undefined,
+					pkceEnabled: false,
+				}),
+			).toThrow(
+				expect.objectContaining({
+					kind: ClientErrorKind.Configuration,
+					code: FrontendOidcModeErrorCode.WebCryptoUnavailable,
+					message: expect.stringContaining("crypto.getRandomValues"),
+				}),
+			);
+		},
+	);
 
-	it.each([
-		undefined,
-		{},
-		{ digest: true },
-	])("explains missing PKCE support on insecure pages for %s", (subtle) => {
-		expect(() =>
-			assertFrontendOidcCryptoCapabilities({
-				crypto: { getRandomValues: vi.fn(), subtle },
-				isSecureContext: false,
-				pkceEnabled: true,
-			}),
-		).toThrow(
-			expect.objectContaining({
-				code: FrontendOidcModeErrorCode.InsecureContext,
-				message: expect.stringContaining("crypto.subtle.digest (SHA-256)"),
-			}),
-		);
-	});
+	it.each([undefined, {}, { digest: true }])(
+		"explains missing PKCE support on insecure pages for %s",
+		(subtle) => {
+			expect(() =>
+				assertFrontendOidcCryptoCapabilities({
+					crypto: { getRandomValues: vi.fn(), subtle },
+					isSecureContext: false,
+					pkceEnabled: true,
+				}),
+			).toThrow(
+				expect.objectContaining({
+					code: FrontendOidcModeErrorCode.InsecureContext,
+					message: expect.stringContaining("crypto.subtle.digest (SHA-256)"),
+				}),
+			);
+		},
+	);
 
 	it("does not mistake HTTPS for available Web Crypto", () => {
 		expect(() =>

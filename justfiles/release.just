@@ -1,6 +1,6 @@
 # Release automation and version control
 release-cli *args:
-    node scripts/release-cli.ts {{args}}
+    node scripts/dev-cli.ts {{args}}
 
 release-version-set version:
     just release-cli version set {{version}}
@@ -27,7 +27,7 @@ release-docker-metadata ref: lint build typecheck unittest integration
     just release-cli docker publish --ref={{ref}}
 
 action-cli *args:
-    node scripts/actions-cli.ts {{args}}
+    node scripts/dev-cli.ts actions {{args}}
 
 action-release-validate:
     just action-cli release validate

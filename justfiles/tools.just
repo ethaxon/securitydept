@@ -3,4 +3,4 @@ hash-password password="":
     @cargo run --manifest-path apps/server/Cargo.toml -q -- hash-password {{if password != "" { "--password " + password } else { "" } }}
 
 update-core-feature-gates:
-    node scripts/update-core-feature-gates.ts
+    node scripts/dev-cli.ts update-core-feature-gates

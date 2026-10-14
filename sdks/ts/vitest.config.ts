@@ -5,13 +5,6 @@ const isCi = process.env.CI === "true" || process.env.GITHUB_ACTIONS === "true";
 
 export default defineConfig({
 	test: {
-		benchmark: {
-			includeSamples: true,
-			outputJson: path.resolve(
-				import.meta.dirname,
-				"../../temp/signal-benchmark/vitest.json",
-			),
-		},
 		projects: [
 			{
 				test: {

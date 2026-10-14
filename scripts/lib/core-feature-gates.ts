@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import toml from "toml";
+import { ROOT_DIR, resolveFromRoot } from "./paths.ts";
 
 type CargoDependency = {
 	name: string;
@@ -23,9 +24,8 @@ type InternalReexportCrate = {
 	exportAlias: string;
 };
 
-const ROOT = process.cwd();
-const CORE_MANIFEST_PATH = path.join(ROOT, "packages/core/Cargo.toml");
-const CORE_LIB_PATH = path.join(ROOT, "packages/core/src/lib.rs");
+const CORE_MANIFEST_PATH = resolveFromRoot("packages/core/Cargo.toml");
+const CORE_LIB_PATH = resolveFromRoot("packages/core/src/lib.rs");
 
 const INTERNAL_REEXPORT_CRATES: InternalReexportCrate[] = [
 	{
@@ -129,7 +129,7 @@ const EXTRA_CORE_FEATURES = [
 	},
 ];
 
-function main() {
+export function updateCoreFeatureGates(): void {
 	const corePackage = parseCargoPackage(CORE_MANIFEST_PATH);
 	const coreDependencyNames = new Set(
 		corePackage.dependencies.map((dependency) => dependency.name),
@@ -140,7 +140,7 @@ function main() {
 	const packageMap = new Map(
 		INTERNAL_REEXPORT_CRATES.map((item) => {
 			const manifestPath = path.join(
-				ROOT,
+				ROOT_DIR,
 				"packages",
 				item.packageName.replace("securitydept-", ""),
 				"Cargo.toml",
@@ -396,7 +396,7 @@ function buildOrderedFeatureNames(): string[] {
 		ordered.push(item.feature);
 		const cargoPackage = parseCargoPackage(
 			path.join(
-				ROOT,
+				ROOT_DIR,
 				"packages",
 				item.packageName.replace("securitydept-", ""),
 				"Cargo.toml",
@@ -525,5 +525,3 @@ function renderCoreLibSource(): string {
 
 	return `${lines.join("\n")}\n`;
 }
-
-main();

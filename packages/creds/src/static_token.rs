@@ -5,18 +5,11 @@ use rand::TryRng;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::{
-    TokenAuthCred,
-    error::{CredsError, CredsResult},
-};
+use crate::{TokenAuthCred, error::CredsResult};
 
 pub fn generate_static_token() -> CredsResult<String> {
     let mut bytes = [0u8; 32];
-    rand::rng()
-        .try_fill_bytes(&mut bytes)
-        .map_err(|e| CredsError::RandomBytes {
-            message: e.to_string(),
-        })?;
+    rand::rng().try_fill_bytes(&mut bytes);
     let token: String = BASE64.encode(bytes).to_string();
     Ok(token)
 }

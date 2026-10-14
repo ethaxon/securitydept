@@ -107,62 +107,63 @@ afterEach(() => {
 
 for (const mode of ["frontend", "backend"] as const) {
 	describe(`${mode} revoked session recovery`, () => {
-		it.each([
-			"invalid_grant",
-			"invalid_token",
-		] as const)("initializes a revoked %s session and logs in on the first protected navigation", async (error) => {
-			const login =
-				mode === "frontend"
-					? vi
-							.spyOn(FrontendOidcModeClient.prototype, "loginWithRedirect")
-							.mockResolvedValue(undefined)
-					: vi
-							.spyOn(BackendOidcModeClient.prototype, "loginWithRedirect")
-							.mockResolvedValue(undefined);
-			const {
-				registry: owned,
-				store,
-				planner,
-			} = await harness(mode, {
-				status: error === "invalid_token" ? 401 : 400,
-				headers: {
-					"content-type": "application/json",
-					...(error === "invalid_token"
-						? { "www-authenticate": 'Bearer error="invalid_token"' }
-						: {}),
-				},
-				body: { error },
-			});
-			using registry = owned;
-			const action = planner.runUntilSettled();
-			await vi.waitFor(() => expect(login).toHaveBeenCalledOnce());
-			expect(login).toHaveBeenCalledWith({
-				postAuthRedirectUri: "/confluence/workspaces?tab=owned",
-			});
-			expect(registry.clientRecordFor("auth").get().status).toBe("resolved");
-			expect(await store.get("auth")).toBeNull();
-			await expect(
-				Promise.race([
-					action.then(() => "settled"),
-					Promise.resolve("redirecting"),
-				]),
-			).resolves.toBe("redirecting");
-		});
+		it.each(["invalid_grant", "invalid_token"] as const)(
+			"initializes a revoked %s session and logs in on the first protected navigation",
+			async (error) => {
+				const login =
+					mode === "frontend"
+						? vi
+								.spyOn(FrontendOidcModeClient.prototype, "loginWithRedirect")
+								.mockResolvedValue(undefined)
+						: vi
+								.spyOn(BackendOidcModeClient.prototype, "loginWithRedirect")
+								.mockResolvedValue(undefined);
+				const {
+					registry: owned,
+					store,
+					planner,
+				} = await harness(mode, {
+					status: error === "invalid_token" ? 401 : 400,
+					headers: {
+						"content-type": "application/json",
+						...(error === "invalid_token"
+							? { "www-authenticate": 'Bearer error="invalid_token"' }
+							: {}),
+					},
+					body: { error },
+				});
+				using registry = owned;
+				const action = planner.runUntilSettled();
+				await vi.waitFor(() => expect(login).toHaveBeenCalledOnce());
+				expect(login).toHaveBeenCalledWith({
+					postAuthRedirectUri: "/confluence/workspaces?tab=owned",
+				});
+				expect(registry.clientRecordFor("auth").get().status).toBe("resolved");
+				expect(await store.get("auth")).toBeNull();
+				await expect(
+					Promise.race([
+						action.then(() => "settled"),
+						Promise.resolve("redirecting"),
+					]),
+				).resolves.toBe("redirecting");
+			},
+		);
 
-		it.each([
-			401, 503,
-		])("does not classify a plain HTTP %s as revocation", async (status) => {
-			const { registry: owned, store } = await harness(mode, {
-				status,
-				headers: { "content-type": "application/json" },
-				body: { error: "server_error" },
-			});
-			using registry = owned;
-			await expect(
-				registry.clientRecordFor("auth", { initialize: true }),
-			).rejects.toBeDefined();
-			expect(await store.get("auth")).not.toBeNull();
-		});
+		it.each([401, 503])(
+			"does not classify a plain HTTP %s as revocation",
+			async (status) => {
+				const { registry: owned, store } = await harness(mode, {
+					status,
+					headers: { "content-type": "application/json" },
+					body: { error: "server_error" },
+				});
+				using registry = owned;
+				await expect(
+					registry.clientRecordFor("auth", { initialize: true }),
+				).rejects.toBeDefined();
+				expect(await store.get("auth")).not.toBeNull();
+			},
+		);
 
 		it("recovers runtime revocation before the next protected navigation", async () => {
 			const login =

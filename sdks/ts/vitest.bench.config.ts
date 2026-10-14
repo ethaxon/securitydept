@@ -16,11 +16,7 @@ export default defineConfig({
 		testTimeout: 30_000,
 		benchmark: {
 			include: ["benchmarks/signals/**/*.bench.mjs"],
-			includeSamples: true,
-			outputJson: path.resolve(
-				import.meta.dirname,
-				"../../temp/signal-benchmark/vitest.json",
-			),
+			retainSamples: true,
 		},
 	},
 });

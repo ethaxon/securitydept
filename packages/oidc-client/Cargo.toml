@@ -40,9 +40,9 @@ serde_with = { workspace = true }
 schemars = { workspace = true, optional = true }
 http = { workspace = true }
 base64 = { workspace = true }
-boa_engine = { version = "0.21", optional = true }
+boa_engine = { version = "0.22", optional = true }
 chrono = { workspace = true }
-swc_core = { version = "75", features = [
+swc_core = { version = "85", features = [
     "__parser",
     "common",
     "ecma_ast",

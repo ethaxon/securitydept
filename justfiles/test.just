@@ -1,18 +1,18 @@
 # Integration test prerequisites
 build-kube-test-runtime-images:
-    node scripts/test-cli.ts kube build-runtime-images
+    node scripts/dev-cli.ts kube build-runtime-images
 
 build-kube-test-helper:
-    node scripts/test-cli.ts kube build-helper
+    node scripts/dev-cli.ts kube build-helper
 
 ensure-kube-test-helper:
-    node scripts/test-cli.ts kube ensure-helper
+    node scripts/dev-cli.ts kube ensure-helper
 
 clean-kube-test-artifacts:
-    node scripts/test-cli.ts kube clean-artifacts
+    node scripts/dev-cli.ts kube clean-artifacts
 
 clean-kube-test-images:
-    node scripts/test-cli.ts kube clean-images
+    node scripts/dev-cli.ts kube clean-images
 
 # Test suites and verification loops
 unittest-rs:
@@ -23,17 +23,18 @@ integration-rs:
     cargo test --workspace --test integration --all-features
 
 e2e-rs:
-    node scripts/test-cli.ts kube run-e2e-rs
+    node scripts/dev-cli.ts kube run-e2e-rs
 
 e2e-rs-hot:
-    node scripts/test-cli.ts kube run-e2e-rs --keep-clusters-running
+    node scripts/dev-cli.ts kube run-e2e-rs --keep-clusters-running
 
 e2e-rs-isolated:
-    node scripts/test-cli.ts kube run-e2e-rs --reuse-clusters=false
+    node scripts/dev-cli.ts kube run-e2e-rs --reuse-clusters=false
 
 test-all-rs: unittest-rs integration-rs e2e-rs
 
 unittest-ts:
+    pnpm test:dev-cli
     pnpm test
 
 e2e-ts:

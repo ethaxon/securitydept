@@ -2,14 +2,16 @@ import { Link } from "@tanstack/react-router";
 import {
 	type ColumnDef,
 	flexRender,
-	getCoreRowModel,
-	useReactTable,
+	tableFeatures,
+	useTable,
 } from "@tanstack/react-table";
 import { Pencil, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { type AuthEntry, AuthEntryKind } from "@/api/entries";
 import { type Group } from "@/api/groups";
 import { useDeleteEntryMutation } from "@/dashboard/queries";
+
+const features = tableFeatures({});
 
 export function EntryTable({
 	entries,
@@ -24,7 +26,7 @@ export function EntryTable({
 		[groups],
 	);
 
-	const columns = useMemo<ColumnDef<AuthEntry>[]>(
+	const columns = useMemo<ColumnDef<typeof features, AuthEntry>[]>(
 		() => [
 			{
 				header: "Name",
@@ -108,10 +110,10 @@ export function EntryTable({
 		[deleteEntry, groupNameById],
 	);
 
-	const table = useReactTable({
+	const table = useTable({
+		features,
 		data: entries,
 		columns,
-		getCoreRowModel: getCoreRowModel(),
 	});
 
 	if (entries.length === 0) {
@@ -147,7 +149,7 @@ export function EntryTable({
 							key={row.id}
 							className="hover:bg-zinc-50 dark:hover:bg-zinc-900"
 						>
-							{row.getVisibleCells().map((cell) => (
+							{row.getAllCells().map((cell) => (
 								<td key={cell.id} className="px-4 py-3 align-top">
 									{flexRender(cell.column.columnDef.cell, cell.getContext())}
 								</td>

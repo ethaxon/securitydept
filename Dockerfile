@@ -1,33 +1,40 @@
-FROM rustlang/rust:nightly-alpine AS rust-chef
-ENV RUSTUP_TOOLCHAIN=nightly-x86_64-unknown-linux-musl
-ENV RUSTUP_SKIP_SELF_UPDATE=1
-RUN apk add --no-cache curl ca-certificates
-RUN rustup set auto-self-update disable
-RUN curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | sh
-RUN cargo binstall cargo-chef --no-confirm 
+FROM ghcr.io/jdx/mise:2026.11.14-debian AS mise-builder
 WORKDIR /app
 
-FROM rust-chef AS rust-planner 
+FROM mise-builder AS rust-chef
+ENV MISE_ENV=docker
+ENV MISE_ENABLE_TOOLS=rust,github:LukeMathWalker/cargo-chef
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential pkg-config xz-utils \
+    && rm -rf /var/lib/apt/lists/*
+COPY mise.toml mise.docker.toml rust-toolchain.toml ./
+RUN mise trust --all && mise install
+
+FROM rust-chef AS rust-planner
 COPY . .
-RUN cargo chef prepare --recipe-path recipe.json
+RUN mise exec -- cargo chef prepare --recipe-path recipe.json
 
 FROM rust-chef AS rust-builder
 COPY --from=rust-planner /app/recipe.json recipe.json
-RUN cargo chef cook --release --recipe-path recipe.json
+RUN mise exec -- cargo chef cook --locked --release --recipe-path recipe.json \
+    -p securitydept-server -p securitydept-cli
 COPY . .
-RUN cargo build --release
+RUN mise exec -- cargo build --locked --release -p securitydept-server -p securitydept-cli
 
-FROM node:26-alpine AS webui-builder
-RUN npm install -g pnpm@11.0.9
+FROM mise-builder AS webui-builder
+ENV MISE_ENABLE_TOOLS=node,pnpm
 ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-WORKDIR /app
+COPY mise.toml package.json ./
+RUN mise trust --all && mise install
 COPY . .
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lockfile --ignore-scripts
-RUN pnpm stage:webui
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    mise exec -- pnpm install --frozen-lockfile --ignore-scripts
+RUN mise exec -- pnpm stage:webui
 
-FROM alpine AS runtime
-RUN apk add --no-cache ca-certificates
+FROM debian:trixie-slim AS runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=rust-builder /app/target/release/securitydept-server /app/securitydept-server
 COPY --from=rust-builder /app/target/release/securitydept-cli /app/securitydept-cli

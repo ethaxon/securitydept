@@ -1,0 +1,3 @@
+# Install the build-only helper without adding it to local or CI toolchains.
+[tools]
+"github:LukeMathWalker/cargo-chef" = { version = "0.1.78", matching = "unknown-linux-gnu.tar.xz" }

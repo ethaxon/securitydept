@@ -1,5 +1,5 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.5.2/schema.json",
+	"$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
 	"vcs": {
 		"enabled": true,
 		"clientKind": "git",
@@ -47,6 +47,9 @@
 			"quoteStyle": "double"
 		}
 	},
+	// Keep existing document and workflow formatting outside this upgrade.
+	"markdown": { "formatter": { "enabled": false } },
+	"yaml": { "formatter": { "enabled": false } },
 	"assist": {
 		"enabled": true,
 		"actions": {
@@ -98,7 +101,7 @@
 			}
 		},
 		{
-			// Disable noNonNullAssertion for test files (both package unit tests and workspace examples)
+			// Test-local component harnesses do not participate in production rendering.
 			"includes": [
 				"**/__tests__/**/*.ts",
 				"**/__tests__/**/*.tsx",
@@ -106,6 +109,9 @@
 			],
 			"linter": {
 				"rules": {
+					"correctness": {
+						"noComponentHookFactories": "off"
+					},
 					"style": {
 						"noNonNullAssertion": "off"
 					}

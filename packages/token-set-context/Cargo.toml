@@ -43,7 +43,7 @@ humantime-serde = { workspace = true }
 http = { workspace = true }
 moka = { workspace = true, features = ["future", "sync"], optional = true }
 openidconnect = { workspace = true }
-orion = "0.17"
+orion = "0.18"
 regex = { workspace = true }
 serde = { workspace = true }
 serde_regex = { workspace = true }
@@ -57,7 +57,7 @@ url = { workspace = true }
 uuid = { workspace = true }
 tokio = { workspace = true, features = ["fs", "sync"] }
 axum = { workspace = true, optional = true }
-axum-reverse-proxy = { version = "1", optional = true }
+axum-reverse-proxy = { version = "2", optional = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net"] }

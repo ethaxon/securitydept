@@ -6,6 +6,9 @@
 **/target
 **/docs
 **/dist
+**/dist-tsc
+**/.turbo
+**/*.local.toml
 /webui
 /data
 .vscode

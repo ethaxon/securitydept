@@ -8,7 +8,7 @@ import {
 import path from "node:path";
 
 import { loadSecuritydeptMetadata } from "./metadata.ts";
-import { resolveFromRoot } from "./paths.ts";
+import { ROOT_DIR, resolveFromRoot } from "./paths.ts";
 import { parseReleasePolicy } from "./release-policy.ts";
 import { collectVersionMismatches } from "./version.ts";
 
@@ -395,6 +395,7 @@ function inspectLocalExpectedTag(
 
 function readGitStdoutOrUndefined(args: string[]): string | undefined {
 	const result = spawnSync("git", args, {
+		cwd: ROOT_DIR,
 		encoding: "utf8",
 		stdio: ["ignore", "pipe", "ignore"],
 	});

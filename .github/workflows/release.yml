@@ -60,9 +60,13 @@ jobs:
             local_run: ${{ steps.plan.outputs.local_run }}
             cache_scope: ${{ steps.plan.outputs.cache_scope }}
             release_branch: ${{ steps.plan.outputs.release_branch }}
+            docker_architectures: ${{ steps.docker_plan.outputs.architectures }}
+            docker_image: ${{ steps.docker_plan.outputs.image }}
+            docker_tags: ${{ steps.docker_plan.outputs.tags }}
+            docker_labels: ${{ steps.docker_plan.outputs.labels }}
         steps:
             - name: Checkout source
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
               with:
                   ref: ${{ inputs.source_sha || inputs.source_ref || github.sha }}
                   fetch-depth: 0
@@ -81,7 +85,7 @@ jobs:
                   SOURCE_REF: ${{ inputs.source_ref || '' }}
                   SOURCE_SHA: ${{ inputs.source_sha || '' }}
               run: >-
-                  mise exec --command "node scripts/release-cli.ts workflow
+                  mise exec --command "node scripts/dev-cli.ts workflow
                   release-plan --format=github-output --source-ref=${SOURCE_REF}
                   --source-sha=${SOURCE_SHA} --publish-npm=${PUBLISH_NPM}
                   --publish-crates=${PUBLISH_CRATES}
@@ -90,11 +94,47 @@ jobs:
             - name: Validate release source
               if: steps.plan.outputs.can_publish == 'true'
               run: >-
-                  mise exec --command "node scripts/release-cli.ts workflow
+                  mise exec --command "node scripts/dev-cli.ts workflow
                   validate-release-ref --kind=release --mode=publish --ref=${{
                   steps.plan.outputs.source_ref }} --ref-name=${{
                   steps.plan.outputs.source_ref_name }} --sha=${{
                   steps.plan.outputs.source_sha }}"
+
+            - name: Resolve Docker tags and labels
+              if: steps.plan.outputs.can_publish == 'true' && steps.plan.outputs.publish_docker == 'true'
+              id: docker_plan
+              shell: bash
+              env:
+                  SOURCE_REF: ${{ steps.plan.outputs.source_ref }}
+                  SOURCE_SHA: ${{ steps.plan.outputs.source_sha }}
+                  EXPECTED_TAG: ${{ steps.plan.outputs.expected_tag }}
+                  LOCAL_RUN: ${{ steps.plan.outputs.local_run }}
+              run: |
+                  set -euo pipefail
+                  image="$(printf '%s' "${REGISTRY}/${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')"
+                  docker_ref="${SOURCE_REF}"
+                  if [[ "${docker_ref}" == "refs/heads/${RELEASE_BRANCH}" ]]; then
+                    docker_ref="refs/tags/${EXPECTED_TAG}"
+                  fi
+                  architectures='["amd64","arm64"]'
+                  if [[ "${LOCAL_RUN}" == "true" ]]; then
+                    architectures='["amd64"]'
+                  fi
+                  printf 'image=%s\narchitectures=%s\n' "${image}" "${architectures}" >> "${GITHUB_OUTPUT}"
+                  args=(--ref="${docker_ref}" --sha="${SOURCE_SHA}" --image="${image}"
+                    --source-url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}")
+                  mise exec -- node scripts/dev-cli.ts docker publish --format=github-output "${args[@]}"
+                  mkdir -p temp/release/docker
+                  mise exec -- node scripts/dev-cli.ts docker publish --format=json "${args[@]}" > temp/release/docker/publish-report.json
+
+            - name: Upload Docker publish plan
+              if: steps.docker_plan.outcome == 'success'
+              uses: actions/upload-artifact@v7
+              with:
+                  name: docker-publish-plan
+                  path: temp/release/docker/publish-report.json
+                  if-no-files-found: error
+                  overwrite: true
 
             - name: Upload release plan report
               uses: actions/upload-artifact@v7
@@ -114,7 +154,7 @@ jobs:
             id-token: write
         steps:
             - name: Checkout source
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
               with:
                   ref: ${{ needs.release-plan.outputs.source_sha }}
 
@@ -125,7 +165,7 @@ jobs:
 
             - name: Restore Turbo npm release cache
               id: turbo-npm-release-cache
-              uses: actions/cache/restore@v5
+              uses: actions/cache/restore@v6
               with:
                   path: .turbo
                   key: turbo-${{ runner.os }}-${{ needs.release-plan.outputs.cache_scope }}-release-npm-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ needs.release-plan.outputs.source_sha }}
@@ -140,7 +180,7 @@ jobs:
 
             - name: Save Turbo npm release cache
               if: steps.turbo-npm-release-cache.outputs.cache-hit != 'true'
-              uses: actions/cache/save@v5
+              uses: actions/cache/save@v6
               with:
                   path: .turbo
                   key: ${{ steps.turbo-npm-release-cache.outputs.cache-primary-key }}
@@ -151,9 +191,9 @@ jobs:
               run: |
                   set -euo pipefail
                   if [[ "${LOCAL_RUN}" == "true" ]]; then
-                    mise exec --command "node scripts/release-cli.ts npm publish --mode=dry-run --report=temp/release/npm/dry-run-report.json"
+                    mise exec --command "node scripts/dev-cli.ts npm publish --mode=dry-run --report=temp/release/npm/dry-run-report.json"
                   else
-                    mise exec --command "node scripts/release-cli.ts npm publish --mode=publish --provenance --report=temp/release/npm/publish-report.json"
+                    mise exec --command "node scripts/dev-cli.ts npm publish --mode=publish --provenance --report=temp/release/npm/publish-report.json"
                   fi
 
             - name: Upload npm release artifacts
@@ -174,7 +214,7 @@ jobs:
             id-token: write
         steps:
             - name: Checkout source
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
               with:
                   ref: ${{ needs.release-plan.outputs.source_sha }}
                   fetch-depth: 0
@@ -193,7 +233,7 @@ jobs:
 
             - name: Run crates package gate
               run: >-
-                  mise exec --command "node scripts/release-cli.ts crates
+                  mise exec --command "node scripts/dev-cli.ts crates
                   publish --mode=package
                   --report=temp/release/crates/package-report.json"
 
@@ -207,7 +247,7 @@ jobs:
               env:
                   CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token }}
               run: >-
-                  mise exec --command "node scripts/release-cli.ts crates
+                  mise exec --command "node scripts/dev-cli.ts crates
                   publish --mode=publish
                   --report=temp/release/crates/publish-report.json"
 
@@ -224,17 +264,16 @@ jobs:
                   name: crates-publish-report
                   path: temp/release/crates
 
-    docker-release:
+    docker-webui:
         if: needs.release-plan.outputs.can_publish == 'true' &&
             needs.release-plan.outputs.publish_docker == 'true'
         needs: release-plan
         runs-on: ubuntu-latest
-        permissions:
-            contents: read
-            packages: write
+        env:
+            MISE_ENABLE_TOOLS: node,pnpm
         steps:
             - name: Checkout source
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
               with:
                   ref: ${{ needs.release-plan.outputs.source_sha }}
 
@@ -245,46 +284,213 @@ jobs:
 
             - name: Restore Turbo web UI release cache
               id: turbo-webui-release-cache
-              uses: actions/cache/restore@v5
+              uses: actions/cache/restore@v6
               with:
                   path: .turbo
                   key: turbo-${{ runner.os }}-${{ needs.release-plan.outputs.cache_scope }}-release-webui-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ needs.release-plan.outputs.source_sha }}
                   restore-keys: |
                       turbo-${{ runner.os }}-${{ needs.release-plan.outputs.cache_scope }}-release-webui-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-
 
-            - name: Restore Rust release build cache
-              uses: ./.github/actions/setup-rust-cache
-              with:
-                  shared-key: securitydept-rust-${{ runner.os }}-${{
-                      needs.release-plan.outputs.cache_scope }}-release
-                  cache-mode: read-write
-
-            - name: Build runtime binaries
-              run: |
-                  mise exec --command "cargo build --release --manifest-path apps/server/Cargo.toml --bin securitydept-server"
-                  mise exec --command "cargo build --release --manifest-path apps/cli/Cargo.toml --bin securitydept-cli"
-
             - name: Build web UI assets
-              run: mise exec --command "pnpm stage:webui"
+              run: mise exec -- pnpm stage:webui
 
             - name: Save Turbo web UI release cache
               if: steps.turbo-webui-release-cache.outputs.cache-hit != 'true'
-              uses: actions/cache/save@v5
+              uses: actions/cache/save@v6
               with:
                   path: .turbo
                   key: ${{ steps.turbo-webui-release-cache.outputs.cache-primary-key }}
 
-            - name: Stage runtime artifacts
+            - name: Upload web UI assets
+              uses: actions/upload-artifact@v7
+              with:
+                  name: docker-webui
+                  path: webui/
+                  include-hidden-files: true
+                  if-no-files-found: error
+                  overwrite: true
+
+    docker-rust:
+        if: needs.release-plan.outputs.can_publish == 'true' &&
+            needs.release-plan.outputs.publish_docker == 'true'
+        needs: release-plan
+        runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+        strategy:
+            fail-fast: false
+            matrix:
+                arch: ${{ fromJSON(needs.release-plan.outputs.docker_architectures) }}
+        env:
+            MISE_ENV: ci
+            MISE_ENABLE_TOOLS: rust
+        steps:
+            - name: Checkout source
+              uses: actions/checkout@v7
+              with:
+                  ref: ${{ needs.release-plan.outputs.source_sha }}
+
+            - name: Set up mise and Rust
+              uses: jdx/mise-action@v5
+              with:
+                  install_args: rust
+
+            - name: Restore Rust release build cache
+              uses: ./.github/actions/setup-rust-cache
+              with:
+                  shared-key: securitydept-rust-${{ runner.os }}-${{
+                      needs.release-plan.outputs.cache_scope }}-release${{
+                      matrix.arch == 'arm64' && '-arm64' || '' }}
+                  cache-mode: read-write
+
+            - name: Build native runtime binaries
               shell: bash
+              env:
+                  TARGET_ARCH: ${{ matrix.arch }}
               run: |
                   set -euo pipefail
-                  rm -rf release-runtime
-                  mkdir -p release-runtime/bin release-runtime/webui temp/release/docker
-                  cp target/release/securitydept-server release-runtime/bin/securitydept-server
-                  cp target/release/securitydept-cli release-runtime/bin/securitydept-cli
-                  cp -R webui/. release-runtime/webui/
+                  case "${TARGET_ARCH}:$(uname -sm)" in
+                    'amd64:Linux x86_64'|'arm64:Linux aarch64') ;;
+                    *) echo 'Runtime binaries must be built on the matching Linux architecture.' >&2; exit 1 ;;
+                  esac
+                  mise exec -- cargo build --locked --release -p securitydept-server -p securitydept-cli
+
+            - name: Upload native runtime binaries
+              uses: actions/upload-artifact@v7
+              with:
+                  name: docker-rust-${{ matrix.arch }}
+                  path: |
+                      target/release/securitydept-server
+                      target/release/securitydept-cli
+                  if-no-files-found: error
+                  overwrite: true
+
+    docker-platform:
+        if: needs.release-plan.outputs.can_publish == 'true' &&
+            needs.release-plan.outputs.publish_docker == 'true'
+        needs: [release-plan, docker-webui, docker-rust]
+        runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+        permissions:
+            contents: read
+            packages: write
+        strategy:
+            fail-fast: false
+            matrix:
+                arch: ${{ fromJSON(needs.release-plan.outputs.docker_architectures) }}
+        steps:
+            - name: Checkout source
+              uses: actions/checkout@v7
+              with:
+                  ref: ${{ needs.release-plan.outputs.source_sha }}
+
+            - name: Download native runtime binaries
+              uses: actions/download-artifact@v8
+              with:
+                  name: docker-rust-${{ matrix.arch }}
+                  path: temp/release-runtime/bin
+
+            - name: Download web UI assets
+              uses: actions/download-artifact@v8
+              with:
+                  name: docker-webui
+                  path: temp/release-runtime/webui
+
+            - name: Restore executable permissions
+              run: chmod +x temp/release-runtime/bin/securitydept-server temp/release-runtime/bin/securitydept-cli
 
             - name: Set up Docker Buildx
+              uses: docker/setup-buildx-action@v4
+              with:
+                  driver: docker-container
+
+            - name: Log in to GHCR
+              if: needs.release-plan.outputs.local_run != 'true'
+              uses: docker/login-action@v4
+              with:
+                  registry: ${{ env.REGISTRY }}
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Build and push runtime image by digest
+              if: needs.release-plan.outputs.local_run != 'true'
+              id: push
+              uses: docker/build-push-action@v7
+              with:
+                  context: .
+                  file: ./Dockerfile.runtime
+                  platforms: linux/${{ matrix.arch }}
+                  outputs: type=image,name=${{ needs.release-plan.outputs.docker_image }},push-by-digest=true,name-canonical=true,push=true
+                  labels: ${{ needs.release-plan.outputs.docker_labels }}
+                  cache-from: type=gha,scope=docker-runtime-${{ matrix.arch }}
+                  cache-to: type=gha,mode=max,scope=docker-runtime-${{ matrix.arch }}
+
+            - name: Build runtime Docker image locally
+              if: needs.release-plan.outputs.local_run == 'true'
+              id: load
+              uses: docker/build-push-action@v7
+              with:
+                  context: .
+                  file: ./Dockerfile.runtime
+                  platforms: linux/amd64
+                  push: false
+                  load: true
+                  tags: |
+                      securitydept-runtime:local
+                      ${{ needs.release-plan.outputs.docker_tags }}
+                  labels: ${{ needs.release-plan.outputs.docker_labels }}
+
+            - name: Smoke-test runtime image
+              shell: bash
+              env:
+                  ARCH: ${{ matrix.arch }}
+                  IMAGE: ${{ needs.release-plan.outputs.docker_image }}
+                  DIGEST: ${{ steps.push.outputs.digest || steps.load.outputs.digest }}
+                  LOCAL_RUN: ${{ needs.release-plan.outputs.local_run }}
+              run: |
+                  set -euo pipefail
+                  [[ "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]]
+                  ref="${IMAGE}@${DIGEST}"
+                  if [[ "${LOCAL_RUN}" == "true" ]]; then
+                    ref=securitydept-runtime:local
+                  fi
+                  docker run --rm --platform "linux/${ARCH}" --entrypoint /bin/sh "${ref}" -ec '
+                    /app/securitydept-server --help
+                    /app/securitydept-cli --help
+                    test -s /app/webui/index.html
+                  '
+                  mkdir -p temp/release/docker
+                  printf '%s\n' "${DIGEST}" > "temp/release/docker/${ARCH}.digest"
+
+            - name: Upload verified image digest
+              uses: actions/upload-artifact@v7
+              with:
+                  name: docker-digest-${{ matrix.arch }}
+                  path: temp/release/docker/${{ matrix.arch }}.digest
+                  if-no-files-found: error
+                  overwrite: true
+
+    docker-release:
+        if: needs.release-plan.outputs.can_publish == 'true' &&
+            needs.release-plan.outputs.publish_docker == 'true'
+        needs: [release-plan, docker-platform]
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - name: Download Docker publish plan
+              uses: actions/download-artifact@v8
+              with:
+                  name: docker-publish-plan
+                  path: temp/release/docker
+
+            - name: Download verified image digests
+              uses: actions/download-artifact@v8
+              with:
+                  pattern: docker-digest-*
+                  merge-multiple: true
+                  path: temp/release/docker
+
+            - name: Set up Docker Buildx
+              if: needs.release-plan.outputs.local_run != 'true'
               uses: docker/setup-buildx-action@v4
 
             - name: Log in to GHCR
@@ -295,55 +501,45 @@ jobs:
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
 
-            - name: Resolve Docker tags and labels
-              id: docker_plan
+            - name: Publish and verify multi-platform manifest
+              if: needs.release-plan.outputs.local_run != 'true'
               shell: bash
+              working-directory: temp/release/docker
               env:
-                  SOURCE_REF: ${{ needs.release-plan.outputs.source_ref }}
-                  SOURCE_SHA: ${{ needs.release-plan.outputs.source_sha }}
-                  EXPECTED_TAG: ${{ needs.release-plan.outputs.expected_tag }}
+                  IMAGE: ${{ needs.release-plan.outputs.docker_image }}
+                  TAGS: ${{ needs.release-plan.outputs.docker_tags }}
               run: |
                   set -euo pipefail
-                  image_ref="$(printf '%s' "${REGISTRY}/${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')"
-                  docker_ref="${SOURCE_REF}"
-                  if [[ "${docker_ref}" == "refs/heads/${RELEASE_BRANCH}" ]]; then
-                    docker_ref="refs/tags/${EXPECTED_TAG}"
-                  fi
-                  mise exec --command "node scripts/release-cli.ts docker publish --format=github-output --ref=${docker_ref} --sha=${SOURCE_SHA} --revision=${SOURCE_SHA} --image=${image_ref} --source-url=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
-                  mise exec --command "node scripts/release-cli.ts docker publish --format=json --ref=${docker_ref} --sha=${SOURCE_SHA} --revision=${SOURCE_SHA} --image=${image_ref} --source-url=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" > temp/release/docker/publish-report.json
-
-            - name: Build and push runtime Docker image
-              if: needs.release-plan.outputs.local_run != 'true'
-              uses: docker/build-push-action@v7
-              with:
-                  context: .
-                  file: ./Dockerfile.runtime
-                  platforms: linux/amd64
-                  push: true
-                  tags: ${{ steps.docker_plan.outputs.tags }}
-                  labels: ${{ steps.docker_plan.outputs.labels }}
-                  cache-from: type=gha,scope=docker-runtime-amd64
-                  cache-to: type=gha,mode=max,scope=docker-runtime-amd64
-
-            - name: Build runtime Docker image locally
-              if: needs.release-plan.outputs.local_run == 'true'
-              uses: docker/build-push-action@v7
-              with:
-                  context: .
-                  file: ./Dockerfile.runtime
-                  platforms: linux/amd64
-                  push: false
-                  load: true
-                  tags: ${{ steps.docker_plan.outputs.tags }}
-                  labels: ${{ steps.docker_plan.outputs.labels }}
+                  sources=()
+                  for arch in amd64 arm64; do
+                    digest="$(< "${arch}.digest")"
+                    [[ "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]]
+                    sources+=("${IMAGE}@${digest}")
+                  done
+                  tags=()
+                  while IFS= read -r tag; do
+                    [[ -z "${tag}" ]] || tags+=(--tag "${tag}")
+                  done <<< "${TAGS}"
+                  [[ "${#tags[@]}" -gt 0 ]]
+                  docker buildx imagetools create --dry-run "${sources[@]}" | jq -e '
+                    [.manifests[].platform | select(.os != "unknown" or .architecture != "unknown") |
+                      "\(.os)/\(.architecture)"] | sort == ["linux/amd64", "linux/arm64"]'
+                  docker buildx imagetools create "${tags[@]}" --metadata-file manifest-metadata.json "${sources[@]}"
+                  manifest="$(jq -er '."containerimage.descriptor".digest' manifest-metadata.json)"
+                  docker buildx imagetools inspect --raw "${IMAGE}@${manifest}" > manifest.json
+                  while IFS= read -r tag; do
+                    if [[ -n "${tag}" ]]; then
+                      [[ "$(docker buildx imagetools inspect --format '{{json .Manifest}}' "${tag}" | jq -er .digest)" == "${manifest}" ]]
+                    fi
+                  done <<< "${TAGS}"
 
             - name: Upload Docker release artifacts
               uses: actions/upload-artifact@v7
               with:
                   name: docker-publish-report
-                  path: |
-                      temp/release/docker
-                      release-runtime
+                  path: temp/release/docker
+                  if-no-files-found: error
+                  overwrite: true
 
     release-report:
         if: always()
@@ -445,7 +641,7 @@ jobs:
             contents: write
         steps:
             - name: Checkout source
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
               with:
                   ref: ${{ needs.release-plan.outputs.source_sha }}
                   fetch-depth: 0
@@ -457,7 +653,7 @@ jobs:
 
             - name: Create or verify release tag
               run: >-
-                  mise exec --command "node scripts/release-cli.ts workflow
+                  mise exec --command "node scripts/dev-cli.ts workflow
                   ensure-release-tag --ref=${{
                   needs.release-plan.outputs.source_ref }} --ref-name=${{
                   needs.release-plan.outputs.source_ref_name }} --sha=${{

@@ -919,43 +919,44 @@ describe("BackendOidcModeClient", () => {
 				},
 			}),
 		},
-	])("safely discards persisted $name records during restore", async ({
-		raw,
-	}) => {
-		const persistentStorage = createInMemoryRecordStore();
-		const trace = new TestTraceCollector();
-		await persistentStorage.set(DEFAULT_PERSISTENCE_KEY, raw);
+	])(
+		"safely discards persisted $name records during restore",
+		async ({ raw }) => {
+			const persistentStorage = createInMemoryRecordStore();
+			const trace = new TestTraceCollector();
+			await persistentStorage.set(DEFAULT_PERSISTENCE_KEY, raw);
 
-		const { runtime } = createTestRuntime(
-			createTestTransport(() => ({
-				status: 500,
-				headers: {},
-			})),
-			{
-				persistentStorage,
-				tracing: createTracing({ subscribers: [trace] }),
-			},
-		);
-		const client = BackendOidcModeClient.fromEnvironmentConfig({
-			config: {
-				baseUrl: BASE_URL,
-				refresh: { sources: { refreshTimer: false } },
-			},
-			environment: runtime,
-		});
+			const { runtime } = createTestRuntime(
+				createTestTransport(() => ({
+					status: 500,
+					headers: {},
+				})),
+				{
+					persistentStorage,
+					tracing: createTracing({ subscribers: [trace] }),
+				},
+			);
+			const client = BackendOidcModeClient.fromEnvironmentConfig({
+				config: {
+					baseUrl: BASE_URL,
+					refresh: { sources: { refreshTimer: false } },
+				},
+				environment: runtime,
+			});
 
-		await expect(client.restorePersistedState()).resolves.toBeNull();
-		await flushMicrotasks();
+			await expect(client.restorePersistedState()).resolves.toBeNull();
+			await flushMicrotasks();
 
-		expect(client.authSnapshot.get()).toMatchObject({
-			status: ResourceStatus.LoadingError,
-			error: expect.any(Error),
-		});
-		expect(await persistentStorage.get(DEFAULT_PERSISTENCE_KEY)).toBeNull();
-		expect(trace.events.map((event) => event.name)).toContain(
-			BackendOidcModeComposedTraceEventType.PersistedRestoreFailed,
-		);
-	});
+			expect(client.authSnapshot.get()).toMatchObject({
+				status: ResourceStatus.LoadingError,
+				error: expect.any(Error),
+			});
+			expect(await persistentStorage.get(DEFAULT_PERSISTENCE_KEY)).toBeNull();
+			expect(trace.events.map((event) => event.name)).toContain(
+				BackendOidcModeComposedTraceEventType.PersistedRestoreFailed,
+			);
+		},
+	);
 
 	it("updates persisted state after a successful refresh", async () => {
 		const persistentStorage = createInMemoryRecordStore();

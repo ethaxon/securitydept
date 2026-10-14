@@ -165,12 +165,12 @@ fn image_exists(image_ref: &str) -> bool {
 fn ensure_kube_test_images_built() -> anyhow::Result<()> {
     let repo_root = repository_root();
     let status = Command::new("node")
-        .args(["scripts/test-cli.ts", "kube", "ensure-helper"])
+        .args(["scripts/dev-cli.ts", "kube", "ensure-helper"])
         .current_dir(&repo_root)
         .status()?;
     if !status.success() {
         anyhow::bail!(
-            "kube test image preparation failed with status {}. Run `node scripts/test-cli.ts \
+            "kube test image preparation failed with status {}. Run `node scripts/dev-cli.ts \
              kube ensure-helper` from '{}' for details.",
             status,
             repo_root.display()
@@ -203,7 +203,7 @@ fn ensure_helper_image_ready() -> anyhow::Result<()> {
         if !image_exists(image_ref) {
             anyhow::bail!(
                 "required kube test image '{}' is missing after automatic preparation. Run `node \
-                 scripts/test-cli.ts kube ensure-helper` from the repository root for details.",
+                 scripts/dev-cli.ts kube ensure-helper` from the repository root for details.",
                 image_ref
             );
         }
@@ -301,29 +301,29 @@ async fn create_named_cluster(
 ) -> anyhow::Result<String> {
     let api_port = reserve_local_port();
 
-    let result = match flavor {
-        ClusterFlavor::Kind => {
-            let config = format!(
-                "kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnetworking:\n  \
+    let result =
+        match flavor {
+            ClusterFlavor::Kind => {
+                let config = format!(
+                    "kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnetworking:\n  \
                  apiServerAddress: 127.0.0.1\n  apiServerPort: {api_port}\nnodes:\n- role: \
                  control-plane\n  image: {KIND_NODE_IMAGE}\n"
-            );
-            exec_stdout(
-                helper,
-                [
-                    "sh",
-                    "-lc",
-                    &format!(
-                        "cat <<'EOF' >/tmp/kind-config.yaml\n{config}EOF\nkind create cluster \
+                );
+                exec_stdout(
+                    helper,
+                    [
+                        "sh",
+                        "-lc",
+                        &format!(
+                            "cat <<'EOF' >/tmp/kind-config.yaml\n{config}EOF\nkind create cluster \
                          --name {cluster_name} --config /tmp/kind-config.yaml --wait 180s \
                          >/dev/stderr && kind get kubeconfig --name {cluster_name}"
-                    ),
-                ],
-            )
-            .await
-        }
-        ClusterFlavor::K3d => {
-            exec_stdout(
+                        ),
+                    ],
+                )
+                .await
+            }
+            ClusterFlavor::K3d => exec_stdout(
                 helper,
                 [
                     "sh",
@@ -340,9 +340,8 @@ async fn create_named_cluster(
                     ),
                 ],
             )
-            .await
-        }
-    };
+            .await,
+        };
     let kubeconfig = match result {
         Ok(kubeconfig) => kubeconfig.replace("https://0.0.0.0:", "https://127.0.0.1:"),
         Err(error) => {

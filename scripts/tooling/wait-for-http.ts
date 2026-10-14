@@ -19,20 +19,23 @@ import {
 
 export class BackendWaitTimeoutError extends Error {
 	override readonly name = "BackendWaitTimeoutError";
+	readonly url: string;
+	readonly timeoutMs: number;
 
-	constructor(
-		readonly url: string,
-		readonly timeoutMs: number,
-	) {
+	constructor(url: string, timeoutMs: number) {
 		super(`Backend not ready after ${timeoutMs}ms: ${url}`);
+		this.url = url;
+		this.timeoutMs = timeoutMs;
 	}
 }
 
 export class BackendWaitCancelledError extends Error {
 	override readonly name = "BackendWaitCancelledError";
+	readonly url: string;
 
-	constructor(readonly url: string) {
+	constructor(url: string) {
 		super(`Backend wait cancelled: ${url}`);
+		this.url = url;
 	}
 }
 

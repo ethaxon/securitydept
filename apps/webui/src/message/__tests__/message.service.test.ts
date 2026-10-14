@@ -47,34 +47,37 @@ describe("MessageService", () => {
 		["SessionContextClient", "session_context.refresh"],
 		["BasicAuthContextClient", "basic_auth.refresh"],
 		["FrontendOidcModeClient", "frontend_oidc.refresh"],
-	])("presents %s failures with their span-owned operation source", (clientName, operationName) => {
-		const service = new MessageService();
-		const clientSpan = createRootSpan({
-			attributes: {
-				[SpanSharedAttributeName.ClientName]: clientName,
-			},
-		});
-		const operationSpan = clientSpan.fork({
-			attributes: {
-				[SpanSharedAttributeName.OperationName]: operationName,
-			},
-		});
+	])(
+		"presents %s failures with their span-owned operation source",
+		(clientName, operationName) => {
+			const service = new MessageService();
+			const clientSpan = createRootSpan({
+				attributes: {
+					[SpanSharedAttributeName.ClientName]: clientName,
+				},
+			});
+			const operationSpan = clientSpan.fork({
+				attributes: {
+					[SpanSharedAttributeName.OperationName]: operationName,
+				},
+			});
 
-		service.showError(
-			new ClientError({
-				kind: ClientErrorKind.Server,
-				message: "request failed",
-				span: operationSpan,
-			}),
-		);
+			service.showError(
+				new ClientError({
+					kind: ClientErrorKind.Server,
+					message: "request failed",
+					span: operationSpan,
+				}),
+			);
 
-		expect(toast.warning).toHaveBeenCalledWith(
-			`${clientName} · ${operationName}: Server request failed`,
-			{
-				description: "The service could not complete the request.",
-			},
-		);
-	});
+			expect(toast.warning).toHaveBeenCalledWith(
+				`${clientName} · ${operationName}: Server request failed`,
+				{
+					description: "The service could not complete the request.",
+				},
+			);
+		},
+	);
 
 	it("presents an intercepted Session user-info failure without event-specific mapping", async () => {
 		const service = new MessageService();

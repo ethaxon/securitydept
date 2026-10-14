@@ -7,14 +7,13 @@
 ```sh
 mise exec -- pnpm bench:sdks
 mise exec -- pnpm test:sdks
-# 筛选耗时场景、对比已保存的 Vitest 结果。
+# 筛选耗时场景。
 mise exec -- pnpm bench:sdks -t 'diamond|dynamic-dependencies'
-mise exec -- pnpm bench:sdks --compare "$PWD/temp/signal-benchmark/previous.json"
 # 明确指定历史 Signal 源码基线。
 SIGNAL_BASELINE=<commit> mise exec -- pnpm bench:sdks
 ```
 
-`sdks/ts/vitest.config.ts` 统一组织普通 SDK 与 Signal 项目，`vitest.bench.config.ts` 使用已安装的 Vitest 4 API：`bench`、`benchmark.include`、`includeSamples`、`outputJson`；参考 [Vitest benchmark 配置](https://vitest.dev/config/benchmark)，在线新版文档可能包含当前版本尚无的 API。耗时基准串行执行，诊断检查纳入普通 SDK 测试；使用 `pnpm --filter @securitydept/ts-sdks exec vitest bench --config vitest.config.ts` 进入 watch 模式。使用 `--compare` 前先保存旧的 `vitest.json`，避免覆盖。
+`sdks/ts/vitest.config.ts` 统一组织普通 SDK 与 Signal 项目。耗时基准使用 Vitest 5 的 [benchmark fixture](https://vitest.dev/guide/benchmarking) 串行执行，诊断检查仍纳入普通 SDK 测试。用 `pnpm --filter @securitydept/ts-sdks exec vitest bench --config vitest.config.ts` 进入 watch 模式。单次执行的基准结果存放在 JSON 测试报告的 `benchmarks` 字段；对比多次结果时分别保存报告，Vitest 5 不再支持 `--compare`。
 
 - `signals.bench.mjs`：25 项耗时场景，覆盖状态、缓存/失效 computed、动态依赖、深/宽/菱形/分层图、创建、无关写入、同步 watch、合并/微任务 watch 与 lossless Rx。每次 Tinybench 调用执行 **256 次操作**以摊薄计时开销，报告延迟/吞吐量以整个 batch 为单位；每项预热 150 ms、测量 500 ms。断言与清理在计时外执行。
 - `diagnostics.test.mjs`：五个适配器的工作量正确性、每个适配器四项保留内存场景，以及生产 GC 检查。内存/GC 使用带 `--expose-gc` 的独立 Node 进程，不作为耗时基准。内存每样本保留 30,000 项、采三次；GC 每轮丢弃 20,000 个 computed、重复四轮，一半先订阅再退出，要求至少 99% 回收且 live 值正确。

@@ -105,7 +105,7 @@ impl BackendOidcModeConfigValidator for ServerBackendOidcFixedPostAuthRedirectVa
     where
         PC: securitydept_core::oidc::PendingOauthStoreConfig,
         MC: securitydept_core::token_set_context::backend_oidc_mode::PendingAuthStateMetadataRedemptionConfig,
-    {
+{
         if !is_default_post_auth_redirect_policy(&config.post_auth_redirect)
             && !matches_fixed_post_auth_redirect_policy(
                 &config.post_auth_redirect,

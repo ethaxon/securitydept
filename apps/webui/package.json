@@ -16,7 +16,7 @@
 		"build:dep": "pnpm run build"
 	},
 	"dependencies": {
-		"@radix-ui/react-avatar": "^1.1.10",
+		"@radix-ui/react-avatar": "^1.3.1",
 		"@securitydept/basic-auth-context-client": "workspace:*",
 		"@securitydept/basic-auth-context-client-react": "workspace:*",
 		"@securitydept/client": "workspace:*",
@@ -25,22 +25,22 @@
 		"@securitydept/session-context-client-react": "workspace:*",
 		"@securitydept/token-set-context-client": "workspace:*",
 		"@securitydept/token-set-context-client-react": "workspace:*",
-		"@tanstack/react-form": "^1.25.0",
+		"@tanstack/react-form": "^1.33.6",
 		"@tanstack/react-query": "catalog:",
 		"@tanstack/react-router": "catalog:",
-		"@tanstack/react-table": "^8.21.3",
+		"@tanstack/react-table": "^9.3.1",
 		"clsx": "^2.1.1",
-		"lucide-react": "^1.8",
+		"lucide-react": "^1.82.0",
 		"react": "catalog:",
 		"react-dom": "catalog:",
 		"rxjs": "catalog:",
-		"sonner": "^2.0.7",
-		"tailwind-merge": "^3.3.0"
+		"sonner": "^2.0.8",
+		"tailwind-merge": "^3.7.1"
 	},
 	"devDependencies": {
 		"@securitydept/e2e-utils": "workspace:*",
 		"@tanstack/router-plugin": "catalog:",
-		"cross-env": "^7.0.3",
+		"cross-env": "^10.1.0",
 		"vitest": "catalog:"
 	}
 }

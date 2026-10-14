@@ -21,7 +21,7 @@ serde_json = { workspace = true }
 snafu = { workspace = true }
 figment = { workspace = true }
 inquire = { workspace = true }
-tabled = "0.21"
+tabled = "0.22"
 
-[build-dependencies]
+[target.'cfg(windows)'.build-dependencies]
 winres = { workspace = true }

@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { ROOT_DIR } from "./paths.ts";
 
 type CommandOptions = {
 	cwd?: string;
@@ -20,7 +21,7 @@ export function runCommand(
 	}
 
 	const result = spawnSync(command, args, {
-		cwd: options.cwd,
+		cwd: options.cwd ?? ROOT_DIR,
 		env: {
 			...process.env,
 			...options.env,

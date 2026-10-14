@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
 import { loadSecuritydeptMetadata } from "./metadata.ts";
+import { ROOT_DIR } from "./paths.ts";
 import { runCommand } from "./process.ts";
 import { parseReleasePolicy } from "./release-policy.ts";
 import { ensureVersionConsistency } from "./version.ts";
@@ -227,6 +228,7 @@ function validateReleaseRef(
 			`refs/remotes/origin/${releaseBranch}`,
 		],
 		{
+			cwd: ROOT_DIR,
 			stdio: "inherit",
 		},
 	);
@@ -308,6 +310,7 @@ function validateReleaseBranchRef(options: {
 			`refs/remotes/origin/${options.releaseBranch}`,
 		],
 		{
+			cwd: ROOT_DIR,
 			stdio: "inherit",
 		},
 	);
@@ -368,6 +371,7 @@ function resolveLocalTagTarget(tagName: string, sourceSha: string): string {
 
 function validateLocalCommit(sha: string): void {
 	const status = spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], {
+		cwd: ROOT_DIR,
 		stdio: "ignore",
 	});
 
@@ -440,12 +444,13 @@ function fetchRemoteTagIfExists(tagName: string): void {
 			"origin",
 			`+refs/tags/${tagName}:refs/tags/${tagName}`,
 		],
-		{ stdio: "ignore" },
+		{ cwd: ROOT_DIR, stdio: "ignore" },
 	);
 }
 
 function tryReadTagTarget(tagName: string): string | undefined {
 	const result = spawnSync("git", ["rev-list", "-n", "1", tagName], {
+		cwd: ROOT_DIR,
 		encoding: "utf8",
 		stdio: ["inherit", "pipe", "ignore"],
 	});
@@ -461,6 +466,7 @@ function normalizeCommit(sha: string): string {
 
 function readGitStdout(args: string[]): string {
 	const result = spawnSync("git", args, {
+		cwd: ROOT_DIR,
 		encoding: "utf8",
 		stdio: ["inherit", "pipe", "inherit"],
 	});

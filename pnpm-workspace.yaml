@@ -3,28 +3,30 @@ packages:
   - sdks/ts
   - sdks/ts/benchmarks
   - sdks/ts/packages/*
-  - .agents/skills/playwright-skill
+
+# mise and the Docker build install the pnpm version declared in package.json.
+pmOnFail: ignore
 
 catalog:
-  "@angular/common": ^22.1.0
-  "@angular/compiler": ^22.1.0
-  "@angular/compiler-cli": ^22.1.0
-  "@angular/core": ^22.1.0
-  "@angular/platform-browser": ^22.1.0
-  "@angular/router": ^22.1.0
+  "@angular/common": ^22.3.0
+  "@angular/compiler": ^22.3.0
+  "@angular/compiler-cli": ^22.3.0
+  "@angular/core": ^22.3.0
+  "@angular/platform-browser": ^22.3.0
+  "@angular/router": ^22.3.0
   "@standard-schema/spec": ^1.1.0
-  "@tanstack/react-query": ^5.101.4
-  "@tanstack/react-router": ^1.170.18
-  "@tanstack/router-plugin": ^1.168.20
-  "@types/node": ^26.1.2
-  arktype: ^2.2.3
-  es-toolkit: ^1.50.0
+  "@tanstack/react-query": ^5.108.4
+  "@tanstack/react-router": ^1.170.46
+  "@tanstack/router-plugin": ^1.169.0
+  "@types/node": ^26.6.11
+  arktype: ^2.2.10
+  es-toolkit: ^1.53.2
   nunjucks: ^3.2.4
-  react: ^19.2.8
-  react-dom: ^19.2.8
+  react: ^19.3.1
+  react-dom: ^19.3.1
   rxjs: ^7.8.2
-  uuid: ^14.0.1
-  vitest: ^4.1.10
+  uuid: ^14.0.3
+  vitest: ^5.1.2
 
 allowBuilds:
   "@kie/act-js": true

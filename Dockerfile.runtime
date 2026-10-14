@@ -1,4 +1,4 @@
-FROM debian:bookworm-slim AS runtime
+FROM debian:trixie-slim AS runtime
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
@@ -6,9 +6,9 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY release-runtime/bin/securitydept-server /app/securitydept-server
-COPY release-runtime/bin/securitydept-cli /app/securitydept-cli
-COPY release-runtime/webui /app/webui
+COPY temp/release-runtime/bin/securitydept-server /app/securitydept-server
+COPY temp/release-runtime/bin/securitydept-cli /app/securitydept-cli
+COPY temp/release-runtime/webui /app/webui
 COPY LICENSE.md /app/LICENSE.md
 COPY README.md /app/README.md
 

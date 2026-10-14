@@ -7,7 +7,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 <!-- markdownlint-disable MD024 -->
 
-<!-- ## [Unreleased] -->
+## [Unreleased]
+
+### Changed
+
+- Upgraded Rust dependencies that have a compatible newer release, including notify 9, kube 5 with k8s-openapi 0.29 (`v1_37`), swc_core 85, boa_engine 0.22, bollard 0.21, testcontainers 0.28, orion 0.18, axum-reverse-proxy 2, and stable argon2 0.6. jsonwebtoken stays on 11, rsa on `0.10.0-rc.18`, and pkcs1 on `0.8.0-rc.4`, because stable rsa 0.10.0 and pkcs1 0.8.0 do not compile with `no-way-jose-rsa` 0.1.0-rc.2.
+- Pinned Rust to stable `1.100.0` for local builds, CI, and the standalone Docker builder. Removed nightly-only SWC compiler flags and rustfmt settings.
+- Consolidated repository release, workflow, Kubernetes test, and maintenance commands into the Optique-based `scripts/dev-cli.ts`, with native Node test coverage.
+- Docker releases build native amd64 and arm64 binaries outside Docker, publish a shared multi-platform manifest, and run on Debian Trixie slim. The source-build Dockerfile uses mise for all build toolchains.
+- Updated pnpm, workspace and docsite dependencies, and GitHub Actions. Migrated the WebUI tables and Signal benchmarks to TanStack Table 9 and Vitest 5 without changing SDK peer dependency ranges.
 
 ## [0.3.4]
 
