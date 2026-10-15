@@ -1,96 +1,59 @@
 import {
-	existsSync,
 	lstatSync,
 	mkdirSync,
 	readlinkSync,
-	rmSync,
+	realpathSync,
 	symlinkSync,
+	unlinkSync,
 } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
-import { ROOT_DIR, resolveFromRoot } from "./paths.ts";
+import { docLinks } from "./documentation-layout.ts";
+import { ROOT_DIR } from "./paths.ts";
 
-type LinkEntry = {
-	link: string;
-	target: string;
-	type: "file" | "dir";
-};
-
-const docsiteRoot = resolveFromRoot("docsite");
-
-const entries: LinkEntry[] = [
-	{ link: "index.md", target: "README.md", type: "file" },
-	{ link: "agents.md", target: "AGENTS.md", type: "file" },
-	{ link: "license.md", target: "LICENSE.md", type: "file" },
-	{ link: "docs", target: "docs/en", type: "dir" },
-	{ link: "zh/index.md", target: "README_zh.md", type: "file" },
-	{ link: "zh/agents.md", target: "AGENTS.md", type: "file" },
-	{ link: "zh/license.md", target: "LICENSE.md", type: "file" },
-	{ link: "zh/docs", target: "docs/zh", type: "dir" },
-];
-
-function normalizePathForCompare(path: string) {
-	return path.replace(/\\/g, "/");
+export function linkTarget(path: string, target: string): string {
+	return relative(dirname(path), target).split("\\").join("/");
 }
 
-function ensureRelativeSymlink(entry: LinkEntry): "skipped" | "linked" {
-	const linkPath = resolve(docsiteRoot, entry.link);
-	const targetPath = resolve(ROOT_DIR, entry.target);
-	const relativeTarget = relative(dirname(linkPath), targetPath);
-
-	if (!existsSync(targetPath)) {
-		throw new Error(`Link source missing: ${targetPath}`);
-	}
-
-	mkdirSync(dirname(linkPath), { recursive: true });
-
-	if (existsSync(linkPath)) {
-		const stat = lstatSync(linkPath);
-		if (stat.isSymbolicLink()) {
-			const currentRawTarget = readlinkSync(linkPath);
-			const currentResolvedTarget = resolve(
-				dirname(linkPath),
-				currentRawTarget,
+export function syncDocsiteSymlinks(rootDir = ROOT_DIR): void {
+	const root = realpathSync(rootDir);
+	const changes = docLinks.filter(({ path, target }) => {
+		const absolute = resolve(root, path);
+		const stat = lstatSync(absolute, { throwIfNoEntry: false });
+		if (!stat) {
+			return true;
+		}
+		if (!stat.isSymbolicLink()) {
+			throw new Error(
+				`Refusing to replace a file or directory at ${path}; move it before syncing.`,
 			);
-			if (
-				!isAbsolute(currentRawTarget) &&
-				normalizePathForCompare(currentRawTarget) ===
-					normalizePathForCompare(relativeTarget) &&
-				normalizePathForCompare(currentResolvedTarget) ===
-					normalizePathForCompare(targetPath)
-			) {
-				return "skipped";
-			}
 		}
-
-		rmSync(linkPath, { recursive: true, force: true });
-	}
-
-	try {
-		symlinkSync(relativeTarget, linkPath, entry.type);
-	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error);
-		throw new Error(
-			`Failed to create relative symlink ${entry.link} -> ${relativeTarget}. ` +
-				`This repository requires Git-compatible relative symlinks; your environment does not support them. ` +
-				`Original error: ${message}`,
+		return (
+			readlinkSync(absolute).replaceAll("\\", "/") !== linkTarget(path, target)
 		);
-	}
+	});
 
-	console.log(`linked ${entry.link} -> ${entry.target}`);
-	return "linked";
-}
-
-export function syncDocsiteSymlinks(): void {
-	let linkedCount = 0;
-	let skippedCount = 0;
-	for (const entry of entries) {
-		if (ensureRelativeSymlink(entry) === "linked") {
-			linkedCount += 1;
-		} else {
-			skippedCount += 1;
+	for (const { path, target, type } of changes) {
+		const absolute = resolve(root, path);
+		const source = realpathSync(resolve(root, target));
+		const sourceRelative = relative(root, source);
+		if (sourceRelative.startsWith("..") || isAbsolute(sourceRelative)) {
+			throw new Error(
+				`Link source leaves the repository: ${path} -> ${target}`,
+			);
 		}
+		const parent = dirname(absolute);
+		mkdirSync(parent, { recursive: true });
+		if (realpathSync(parent) !== parent) {
+			throw new Error(`Managed link parent is not a real directory: ${path}`);
+		}
+		if (lstatSync(absolute, { throwIfNoEntry: false })?.isSymbolicLink()) {
+			unlinkSync(absolute);
+		}
+		const relativeTarget = linkTarget(path, target);
+		symlinkSync(relativeTarget, absolute, type);
+		console.log(`linked ${path} -> ${relativeTarget}`);
 	}
 	console.log(
-		`Docsite symlink sync completed. Linked: ${linkedCount}, Skipped: ${skippedCount}.`,
+		`Documentation symlinks: ${changes.length} updated, ${docLinks.length - changes.length} unchanged.`,
 	);
 }

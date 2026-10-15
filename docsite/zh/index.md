@@ -1,1 +1,1 @@
-../../README_zh.md
+../../docs/zh/README.md

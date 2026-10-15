@@ -113,7 +113,7 @@ just test-all
 just build-docs
 ```
 
-`just build-docs` validates the VitePress site independently from the runtime build. Source documentation lives in `docs/en` and `docs/zh`; `docsite/` renders those files through symlinks.
+See the [contribution guide](CONTRIBUTING.md) for documentation ownership, local checks, and symlink setup.
 
 ## Documentation
 
@@ -131,4 +131,4 @@ just build-docs
 
 ---
 
-[English](README.md) | [中文](README_zh.md)
+[English](README.md) | [中文](docs/zh/README.md)

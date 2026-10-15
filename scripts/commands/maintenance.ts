@@ -18,6 +18,6 @@ export const maintenanceCommands = [
 			brief: message`Synchronize the Git-compatible docsite symlinks.`,
 		},
 		parser: object({}),
-		handler: syncDocsiteSymlinks,
+		handler: () => syncDocsiteSymlinks(),
 	}),
 ];

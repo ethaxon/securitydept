@@ -9,7 +9,7 @@ import {
 	writeSecuritydeptMetadataVersion,
 } from "./metadata.ts";
 import { resolveFromRoot } from "./paths.ts";
-import { syncRootReadmeBadges } from "./readme-badges.ts";
+import { syncReadmeBadges } from "./readme-badges.ts";
 import { parseReleasePolicy } from "./release-policy.ts";
 
 export type VersionMismatch = {
@@ -121,7 +121,7 @@ export function setWorkspaceVersion(nextVersionText: string): void {
 		);
 	}
 
-	const updatedReadmeCount = syncRootReadmeBadges(
+	const updatedReadmeCount = syncReadmeBadges(
 		metadata.project.version,
 		releasePolicy.npmDistTag,
 	);

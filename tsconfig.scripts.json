@@ -14,5 +14,6 @@
 		"**/scripts/**/*.ts",
 		"*/claims-script-check.mts",
 		"**/skills/**/*.ts"
-	]
+	],
+	"exclude": ["docsite", "temp", "node_modules", "dist-tsc"]
 }

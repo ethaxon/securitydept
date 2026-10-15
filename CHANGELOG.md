@@ -16,6 +16,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Consolidated repository release, workflow, Kubernetes test, and maintenance commands into the Optique-based `scripts/dev-cli.ts`, with native Node test coverage.
 - Docker releases build native amd64 and arm64 binaries outside Docker, publish a shared multi-platform manifest, and run on Debian Trixie slim. The source-build Dockerfile uses mise for all build toolchains.
 - Updated pnpm, workspace and docsite dependencies, and GitHub Actions. Migrated the WebUI tables and Signal benchmarks to TanStack Table 9 and Vitest 5 without changing SDK peer dependency ranges.
+- Consolidated bilingual documentation sources and verified relative aliases, local Markdown links, and Pages build output before publishing.
 
 ## [0.3.4]
 

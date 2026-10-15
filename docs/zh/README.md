@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="./assets/icons/icon.png" alt="SecurityDept logo" height="180">
+  <img src="../../assets/icons/icon.png" alt="SecurityDept logo" height="180">
   <br>
   <b>SecurityDept</b>
 </h1>
@@ -28,7 +28,7 @@ SecurityDept 有三个产品 auth context：
 - Session context：server-owned cookie session。
 - Token-set context：frontend 或 backend mediated OIDC token state。
 
-crate 和 runtime ownership 见 [架构](docs/zh/001-ARCHITECTURE.md)，产品模型见 [认证上下文和模式](docs/zh/020-AUTH_CONTEXT_AND_MODES.md)。
+crate 和 runtime ownership 见 [架构](001-ARCHITECTURE.md)，产品模型见 [认证上下文和模式](020-AUTH_CONTEXT_AND_MODES.md)。
 
 ## TypeScript SDK
 
@@ -36,7 +36,7 @@ TypeScript SDK 使用显式 host capability。通过 host-specific creator 构�
 
 core package 提供 SDK-owned signal、event stream、cancellation token、span、tracing、transport 和 RxJS interop。public API 暴露 SDK trait 而非 raw RxJS observable；internal implementation 可以直接用 RxJS 组合。
 
-token-set client 只有一个 in-memory auth snapshot authority。`start()` 是 initial lifecycle entry；如果 client 由 registry 构造，则 registry 负责 readiness。选择 package 或 subpath 前请阅读 [Client SDK 指南](docs/zh/007-CLIENT_SDK_GUIDE.md)。
+token-set client 只有一个 in-memory auth snapshot authority。`start()` 是 initial lifecycle entry；如果 client 由 registry 构造，则 registry 负责 readiness。选择 package 或 subpath 前请阅读 [Client SDK 指南](007-CLIENT_SDK_GUIDE.md)。
 
 ## 首次集成
 
@@ -113,22 +113,22 @@ just test-all
 just build-docs
 ```
 
-`just build-docs` 独立验证 VitePress site。源文档位于 `docs/en` 与 `docs/zh`；`docsite/` 通过 symlink 渲染它们。
+文档结构、本地检查和软链接设置见[贡献指南](CONTRIBUTING.md)。
 
 ## 文档
 
-- [概览](docs/zh/000-OVERVIEW.md)
-- [架构](docs/zh/001-ARCHITECTURE.md)
-- [能力矩阵](docs/zh/002-FEATURES.md)
-- [Client SDK 指南](docs/zh/007-CLIENT_SDK_GUIDE.md)
-- [发布自动化](docs/zh/008-RELEASE_AUTOMATION.md)
-- [TS SDK 迁移记录](docs/zh/110-TS_SDK_MIGRATIONS.md)
-- [CHANGELOG](CHANGELOG.md)
+- [概览](000-OVERVIEW.md)
+- [架构](001-ARCHITECTURE.md)
+- [能力矩阵](002-FEATURES.md)
+- [Client SDK 指南](007-CLIENT_SDK_GUIDE.md)
+- [发布自动化](008-RELEASE_AUTOMATION.md)
+- [TS SDK 迁移记录](110-TS_SDK_MIGRATIONS.md)
+- [变更日志（英文）](../../CHANGELOG.md)
 
 ## 许可证
 
-[MIT](LICENSE.md)
+[MIT](../../LICENSE.md)
 
 ---
 
-[English](README.md) | [中文](README_zh.md)
+[English](../../README.md) | [中文](README.md)

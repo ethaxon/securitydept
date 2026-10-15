@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolveFromRoot } from "./paths.ts";
 import { type ReleasePolicy } from "./release-policy.ts";
 
-const ROOT_README_PATHS = ["README.md", "README_zh.md"] as const;
+const README_SOURCE_PATHS = ["README.md", "docs/zh/README.md"] as const;
 const NPM_BADGE_PACKAGE_PATH = "%40securitydept%2Fclient";
 const NPM_BADGE_QUERY = "?logo=npm&label=npm";
 const CRATES_BADGE_PACKAGE = "securitydept-core";
@@ -66,13 +66,13 @@ export function replaceRootReadmeBadgeShieldUrls(
 	);
 }
 
-export function syncRootReadmeBadges(
+export function syncReadmeBadges(
 	version: string,
 	npmDistTag: ReleasePolicy["npmDistTag"],
 ): number {
 	let updatedCount = 0;
 
-	for (const readmePath of ROOT_README_PATHS) {
+	for (const readmePath of README_SOURCE_PATHS) {
 		const absolutePath = resolveFromRoot(readmePath);
 		const currentSource = readFileSync(absolutePath, "utf8");
 		const nextSource = replaceRootReadmeBadgeShieldUrls(

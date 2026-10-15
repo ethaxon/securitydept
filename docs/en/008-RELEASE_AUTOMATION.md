@@ -61,7 +61,7 @@ Primary commands:
 Behavioral rules:
 
 - `metadata sync` writes shared publish metadata from [`securitydept-metadata.toml`](../../securitydept-metadata.toml) into publishable Rust crates and publishable npm packages, including descriptions, authors, licenses, Rust crate categories, keywords, repository links, and generated package `README.md` documentation pointers. Update the generator when changing generated README content.
-- `version set` updates every release-managed `package.json` and `Cargo.toml` listed in [`securitydept-metadata.toml`](../../securitydept-metadata.toml), and syncs the root multilingual README badges: npm uses release dist-tags (`latest` for stable, `rc` for beta, `nightly` for alpha), while crates.io prereleases use a version-pinned static badge because crates.io has no dist-tag channel.
+- `version set` updates every release-managed `package.json` and `Cargo.toml` listed in [`securitydept-metadata.toml`](../../securitydept-metadata.toml), and syncs the English and Chinese README source badges: npm uses release dist-tags (`latest` for stable, `rc` for beta, `nightly` for alpha), while crates.io prereleases use a version-pinned static badge because crates.io has no dist-tag channel.
 - `version check` validates exact internal Rust `path` dependency requirements (`=X.Y.Z[-alpha.N|-beta.N]`); `version set` synchronizes them.
 - `npm publish` infers the dist-tag from the version unless an explicit override is passed.
 - `npm publish` disables pnpm Git branch checks automatically in GitHub Actions tag workflows, so detached release-tag checkouts do not fail on `publish-branch` enforcement.

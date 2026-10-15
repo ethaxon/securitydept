@@ -26,8 +26,8 @@ _Single source of truth for Agent identity, code standards, and project rules. S
 
 ### File Organization
 
-- **Docs**: [`README.md`](README.md) -> [`docs/`](docs/)
-- **Docs Site**: [`docsite/`](docsite/) is the VitePress source root. Keep source content in [`docs/en`](docs/en), [`docs/zh`](docs/zh), and root docs. Maintain Git-compatible relative symlinks with `just fix-docsite-symlink` or `pnpm run sync-symlink` from `docsite/`. Do not copy source docs or restore a `docsite/.staged/` pipeline. The custom domain is `securitydept.ethaxon.com` with VitePress `base: "/"`. Docs site build/verification is independent from the main app build and should use `just build-docs`.
+- **Docs**: Edit English convention documents at the repository root; their same-name entries in [`docs/en/`](docs/en/) are relative symlinks. Edit translations and topic guides in their respective `docs/<lang>/` trees. Keep counterpart paths and language links in sync. See [CONTRIBUTING.md](CONTRIBUTING.md) for contributor setup and symlinks.
+- **Docs Site**: [`docsite/`](docsite/) is the VitePress render layer, not a second source. Update the shared route list and relative symlinks when adding pages. Use `just fix-docsite-symlink` for repairs and `just check-docs` to verify source links and Git index mode `120000`. Run `just build-docs` to build and verify the site output independently of the main app. The public site excludes agent instructions and uses `securitydept.ethaxon.com` with `base: "/"`.
 - **Data**: [`data/`](data/)
 - **Temp**: [`temp/`](temp/) if agents need to create temp files, please use temp folder
 
@@ -59,12 +59,13 @@ _Single source of truth for Agent identity, code standards, and project rules. S
 
 **Directory Structure:**
 
-- English docs: `docs/{lang}/00x-TITLE.md` (e.g., `docs/en/00x-TITLE.md`)
+- Topic guides: `docs/<lang>/NNN-TITLE.md` (e.g., `docs/en/001-ARCHITECTURE.md`).
+- Convention documents: root English originals, same-name aliases in `docs/en/`, and any translations at the same relative path in `docs/zh/`.
 
 **Rules:**
 
 - Translate user-facing docs only (README, docs/00x-*.md); do NOT translate machine-oriented docs (AGENTS.md, CLAUDE.md, etc.)
-- Each doc should have bidirectional language links at the bottom: `[English](../en/xxx.md) | [中文](xxx.md)` (in Chinese docs) or `[English](xxx.md) | [中文](../zh/xxx.md)` (in English docs)
+- Each translated document must link to both languages at the bottom. Resolve links relative to the canonical source, including for root originals.
 - Non-English docs must link to other docs in the same language folder when available (e.g., `docs/zh/` links point to `docs/zh/`)
 - For future languages, create `docs/{lang}/` folder and follow the same pattern (e.g., `docs/es/`, `docs/ja/`)
 

@@ -16,6 +16,9 @@ fix-ts:
 fix-docsite-symlink:
     node scripts/dev-cli.ts docs sync-symlink
 
+check-docs:
+    cd docsite && pnpm run check
+
 fix-release-metadata:
     just release-cli metadata sync
 

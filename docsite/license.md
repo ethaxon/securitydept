@@ -1,1 +1,1 @@
-../LICENSE.md
+../docs/en/LICENSE.md
