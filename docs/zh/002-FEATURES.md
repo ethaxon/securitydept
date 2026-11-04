@@ -21,6 +21,7 @@
 ```bash
 # 不读取 config.toml，输出完整的 [[basic_auth_context.users]] block。
 securitydept-cli creds create-basic -i
+securitydept-cli creds hash-password -i
 
 # 管理 [creds_manage].data_path 中的 entry 和 group。
 securitydept-cli creds-manage entry list
@@ -31,7 +32,7 @@ securitydept-cli creds-manage group list
 securitydept-cli realip header create-secret-bearer
 ```
 
-交互式 credential 命令使用带二次确认的掩码密码输入。静态 generator 支持 `--format toml` 与 `--format json`；只有 `creds-manage` 命令会加载 `--config`。
+交互式 credential 命令使用带二次确认的掩码密码输入。`hash-password`（仓库中可运行 `just hash-password`）只输出 Argon2id 哈希。生成完整用户条目的 `create-basic` 支持 `--format toml` 与 `--format json`；只有 `creds-manage` 命令会加载 `--config`。
 
 ## JWE 基线
 

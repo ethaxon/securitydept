@@ -1,5 +1,9 @@
 set dotenv-load
-set windows-shell := ["pwsh.exe", "-NoLogo", "-ExecutionPolicy", "RemoteSigned", "-Command"]
+[windows]
+set shell := ["pwsh.exe", "-NoLogo", "-ExecutionPolicy", "RemoteSigned", "-CommandWithArgs"]
+
+# With positional arguments, the recipe name is $0 on Unix and $args[0] on Windows.
+recipe_args := if os() == "windows" { "@($args | Select-Object -Skip 1)" } else { '"$@"' }
 
 import "justfiles/setup.just"
 import "justfiles/dev.just"

@@ -2,6 +2,12 @@
 
 public change 遵循 [SDK 稳定性纪律](007-CLIENT_SDK_GUIDE.md#稳定性和变更纪律)，包括移除 stable API 前先弃用。本文只列出对当前 adopter 仍有迁移价值的事项；已发布历史属于 [CHANGELOG](../../CHANGELOG.md)。
 
+## OIDC 授权 URL 参数
+
+升级到 0.3.6 后，建议将 `backendClient.authorizeUrl(url)` 改为 `backendClient.authorizeUrl({ postAuthRedirectUri: url })`。两种写法生成相同的 URL。0.3.x 继续兼容字符串重载，并在类型声明中提示该重载计划于 0.4.0 废弃。无参调用和同步返回类型（`string`）不变。
+
+Frontend 调用方可使用 `await frontendClient.authorizeUrl({ redirectUri: url })` 按次指定回调地址，无需修改客户端配置。独立的登录后目标仍使用 `postAuthRedirectUri`。参阅[宿主控制 OIDC 登录](007-CLIENT_SDK_GUIDE.md#宿主控制-oidc-登录)。
+
 ## Frontend OIDC Crypto 能力检查
 
 Frontend OIDC 创建时会在启动 client 前明确报告缺失的 Web Crypto，构造授权 URL 时再次检查。不支持的 runtime 必须在 SDK environment/client 创建前安装兼容的全局 polyfill；使用方应捕获 `FrontendOidcModeErrorCode.InsecureContext` 或 `WebCryptoUnavailable`，不再依赖原始浏览器 `TypeError`。方法签名不变。参阅[运行时能力](007-CLIENT_SDK_GUIDE.md#frontend-oidc-运行时能力)。

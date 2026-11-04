@@ -10,6 +10,19 @@ use crate::{
 
 #[derive(Subcommand)]
 pub enum CredsAction {
+    /// Print only the Argon2id hash for a Basic Auth password.
+    HashPassword {
+        /// Prompt for a masked password and confirmation.
+        #[arg(short, long)]
+        interactive: bool,
+        #[arg(
+            long,
+            required_unless_present = "interactive",
+            conflicts_with = "interactive",
+            allow_hyphen_values = true
+        )]
+        password: Option<String>,
+    },
     /// Generate a Basic Auth user entry for [basic_auth_context.users].
     CreateBasic {
         /// Prompt for all required input, including a masked password
@@ -44,6 +57,14 @@ struct BasicAuthConfigUser {
 
 pub fn execute(action: CredsAction) -> CliResult<()> {
     match action {
+        CredsAction::HashPassword { password, .. } => {
+            let password = match password {
+                Some(password) => password,
+                None => prompt::password("Basic Auth password")?,
+            };
+            println!("{}", hash_password_argon2(&password)?);
+            Ok(())
+        }
         CredsAction::CreateBasic {
             interactive,
             username,

@@ -2,6 +2,12 @@
 
 Public changes follow the [SDK stability discipline](007-CLIENT_SDK_GUIDE.md#stability-and-change-discipline), including deprecation before removing stable APIs. This document lists migrations that remain relevant to current adopters; released history belongs in [CHANGELOG](../../CHANGELOG.md).
 
+## OIDC Authorization URL Options
+
+When upgrading to 0.3.6, prefer `backendClient.authorizeUrl({ postAuthRedirectUri: url })` over `backendClient.authorizeUrl(url)`. Both forms build the same URL. The string overload remains supported in 0.3.x and carries a deprecation notice for 0.4.0. No-argument calls and the synchronous return type (`string`) are unchanged.
+
+Frontend callers can use `await frontendClient.authorizeUrl({ redirectUri: url })` without changing the client configuration. Keep using `postAuthRedirectUri` for the independent post-login target. See [host-managed login](007-CLIENT_SDK_GUIDE.md#host-managed-oidc-login).
+
 ## Frontend OIDC Crypto Capability Checks
 
 Frontend OIDC construction now reports unavailable Web Crypto before starting the client, and authorization URL construction rechecks capabilities. Hosts in unsupported runtimes must install compatible global polyfills before SDK environment/client construction; catch `FrontendOidcModeErrorCode.InsecureContext` or `WebCryptoUnavailable` rather than relying on raw browser `TypeError` failures. No method signatures change. See [runtime capabilities](007-CLIENT_SDK_GUIDE.md#frontend-oidc-runtime-capabilities).

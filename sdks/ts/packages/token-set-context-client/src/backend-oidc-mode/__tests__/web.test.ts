@@ -257,7 +257,9 @@ describe("token-set backend OIDC web helpers", () => {
 		}
 		const currentUrl = router.currentUrl();
 
-		const authorizeUrl = client.authorizeUrl(currentUrl?.toString());
+		const authorizeUrl = client.authorizeUrl({
+			postAuthRedirectUri: currentUrl?.toString(),
+		});
 
 		expect(authorizeUrl).toBe(
 			"https://auth.example.com/auth/oidc/login?post_auth_redirect_uri=https%3A%2F%2Fapp.example.com%2Fpage%3Ftab%3Ddemo%23ignored",

@@ -21,6 +21,7 @@ This page states the currently implemented product baseline. It is not a promise
 ```bash
 # Emit a complete [[basic_auth_context.users]] block without reading config.toml.
 securitydept-cli creds create-basic -i
+securitydept-cli creds hash-password -i
 
 # Manage entries and groups in [creds_manage].data_path.
 securitydept-cli creds-manage entry list
@@ -31,7 +32,7 @@ securitydept-cli creds-manage group list
 securitydept-cli realip header create-secret-bearer
 ```
 
-Interactive credential commands use masked password input with confirmation. Static generators support `--format toml` and `--format json`; only `creds-manage` commands load `--config`.
+Interactive credential commands use masked password input with confirmation. `hash-password` (also available as `just hash-password` in the repository) prints only the Argon2id hash. To generate a full entry, `create-basic` supports `--format toml` and `--format json`; only `creds-manage` commands load `--config`.
 
 ## JWE Baseline
 

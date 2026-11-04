@@ -49,7 +49,7 @@ SecurityDept 是可复用的认证与授权栈，交付为三个层次：
 
 [贡献指南](CONTRIBUTING.md)说明源文档归属、相对软链接和 `just check-docs`、`just build-docs` 的用法。
 
-package README 由 `release-cli metadata sync` 生成。package 的具体契约应写在 rustdoc、TypeScript exports 和上述 focused docs；除非同时修改生成器，否则不要直接编辑生成的 README。
+package README 由 `just release-cli metadata sync` 生成。package 的具体契约应写在 rustdoc、TypeScript exports 和上述 focused docs；除非同时修改生成器，否则不要直接编辑生成的 README。
 
 ## 文档规则
 

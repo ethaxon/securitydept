@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import {
+	choice,
 	map,
 	negatableFlag,
 	option,
@@ -7,6 +8,11 @@ import {
 	string,
 	withDefault,
 } from "@optique/core";
+
+export const outputFormatOption = withDefault(
+	option("--format", choice(["human", "json", "github-output"])),
+	"human",
+);
 
 export function stringOption(name: `--${string}`) {
 	return optional(option(name, string()));

@@ -33,8 +33,10 @@ e2e-rs-isolated:
 
 test-all-rs: unittest-rs integration-rs e2e-rs
 
-unittest-ts:
+test-dev-cli:
     pnpm test:dev-cli
+
+unittest-ts: test-dev-cli
     pnpm test
 
 e2e-ts:

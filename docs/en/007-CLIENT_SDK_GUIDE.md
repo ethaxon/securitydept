@@ -135,6 +135,22 @@ Token-set clients have one in-memory snapshot authority. Their lifecycle has fou
 
 Auth events are a direct discriminated public union. Event type determines the payload shape; consumers must not rely on obsolete `AuthCheck*`, `TokenSetAuthFlowReason`, `TokenSetAuthFlowOutcome`, or payload-map contracts. Refresh events are the only auth-event family that carries freshness and refresh-material facts. No auth event may contain raw access tokens, refresh material, or authorization headers.
 
+### Host-Managed OIDC Login
+
+Use `loginWithRedirect()` for page navigation. When the host opens the authorization UI itself (for example, with `browser.identity.launchWebAuthFlow`), choose **one** of these calls. Neither navigates. Calling either without options uses the client defaults.
+
+```ts
+// Backend mode: the server delivers the result to the host.
+const startUrl = backendClient.authorizeUrl({ postAuthRedirectUri: redirectUrl });
+
+// Frontend mode: the provider returns the authorization code to the host.
+const providerUrl = await frontendClient.authorizeUrl({ redirectUri: redirectUrl });
+```
+
+Backend mode sends `post_auth_redirect_uri` and the configured `callback_routing_key`. The server still checks the destination allowlist and chooses the provider's `redirect_uri`. Frontend mode accepts the same options as `loginWithRedirect`, including `cancellationToken`. Keep the same session storage through the callback: each OAuth state binds its own `redirectUri`, PKCE verifier, nonce and optional `postAuthRedirectUri`. Code exchange reuses the saved URI; the independent post-login destination is returned to the host.
+
+For a shared entry point, let the host interpret its path, query and fragment. Use `parseCompatFragment(new URL(resultUrl))` from `@securitydept/client` to inspect a Backend response without consuming it. Check `parameters.kind` against `BackendOidcModeCompatFragmentKind.Callback` and match `callback_routing_key` to a configured client. Pass the remaining parameters to that client's `handleCallback`. The routing key selects a client, not a trusted identity. For Frontend mode, pass the provider's callback parameters to the selected client's `handleCallback`. Set `callbackInputResolver: null` when the host exclusively handles callback delivery.
+
 ### Frontend OIDC Runtime Capabilities
 
 Use HTTPS or a trustworthy localhost/loopback origin for browser Frontend OIDC. Ordinary HTTP domains and LAN IPs do not expose native `crypto.subtle`; changing `external_base_url` does not change the page's security context. See [secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts).

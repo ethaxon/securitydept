@@ -62,7 +62,7 @@ Behavioral rules:
 
 - `metadata sync` writes shared publish metadata from [`securitydept-metadata.toml`](../../securitydept-metadata.toml) into publishable Rust crates and publishable npm packages, including descriptions, authors, licenses, Rust crate categories, keywords, repository links, and generated package `README.md` documentation pointers. Update the generator when changing generated README content.
 - `version set` updates every release-managed `package.json` and `Cargo.toml` listed in [`securitydept-metadata.toml`](../../securitydept-metadata.toml), and syncs the English and Chinese README source badges: npm uses release dist-tags (`latest` for stable, `rc` for beta, `nightly` for alpha), while crates.io prereleases use a version-pinned static badge because crates.io has no dist-tag channel.
-- `version check` validates exact internal Rust `path` dependency requirements (`=X.Y.Z[-alpha.N|-beta.N]`); `version set` synchronizes them.
+- `version set` writes `~X.Y.Z[-alpha.N|-beta.N]` for internal `path` dependencies between publishable Rust crates. `version check` verifies these requirements. Neither updates `Cargo.lock`.
 - `npm publish` infers the dist-tag from the version unless an explicit override is passed.
 - `npm publish` disables pnpm Git branch checks automatically in GitHub Actions tag workflows, so detached release-tag checkouts do not fail on `publish-branch` enforcement.
 - `npm publish --mode=publish` queries the npm registry first and skips any package version that is already published, so rerunning after a partial publish only continues with the remaining packages.
@@ -148,18 +148,22 @@ Release-related workflows must follow these rules:
 
 ## Local Workflow
 
-Recommended local sequence before an actual publish:
+In an activated mise environment, run these steps first if changing versions. Substitute the target version for `X.Y.Z`:
 
-1. `mise exec --command "just fix-release-metadata"`
-2. `mise exec --command "just release-version-check"`
-3. `mise exec --command "just release-npm-dry-run"`
-4. `mise exec --command "just release-crates-package"`
-5. `mise exec --command "just release-docker-metadata vX.Y.Z[-alpha.N|-beta.N]"`
+```bash
+just release-version-set X.Y.Z
+cargo check --workspace --all-features
+just release-version-check
+git diff -- Cargo.lock
+```
 
-If the version needs to move first:
+Review the lockfile for unrelated dependency changes and move the pending entries into the matching section of the root `CHANGELOG.md`. Version synchronization does not tag or publish. Before publishing, run:
 
-1. `mise exec --command "just release-version-set X.Y.Z[-alpha.N|-beta.N]"`
-2. `mise exec --command "just release-version-check"`
+1. `just fix-release-metadata`
+2. `just release-version-check`
+3. `just release-npm-dry-run`
+4. `just release-crates-package`
+5. `just release-docker-metadata vX.Y.Z`
 
 For local workflow simulation, prefer the `just` wrappers around `dev-cli actions release`: `just action-release-validate` and `just action-release-dry-run`. `just action-release-run` is temporarily disabled while the project replaces the removed act-js integration with the planned local workflow runner. Release publish jobs must still use local dry-run/package/build paths for local simulation and must not push to npm, crates.io, or GHCR.
 

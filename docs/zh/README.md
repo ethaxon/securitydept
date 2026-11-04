@@ -95,25 +95,25 @@ docker compose up -d
 
 ## 开发
 
-使用声明的 toolchain：
+安装 mise 和 Just，然后在仓库根目录准备工作区：
 
 ```bash
 mise install
-pnpm install
-just setup-docs
+mise exec -- just setup
 ```
 
-常用命令：
+激活 mise 环境后，按需运行以下命令：
 
 ```bash
+just repo-cli --help
 just dev-server
 just dev-webui
 just lint
-just test-all
+just unittest
 just build-docs
 ```
 
-文档结构、本地检查和软链接设置见[贡献指南](CONTRIBUTING.md)。
+仓库工具用 `just repo-cli`，Rust 管理工具用 `just dev-cli`。完整测试 `just test-all` 还需要端到端测试环境。按改动选择检查、准备文档和软链接请参阅[贡献指南](CONTRIBUTING.md)。
 
 ## 文档
 

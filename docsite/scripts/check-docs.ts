@@ -31,9 +31,11 @@ function git(...args: string[]): string {
 	return execFileSync("git", args, { cwd: ROOT_DIR, encoding: "utf8" });
 }
 
-async function checkSources(): Promise<void> {
+async function checkSources(worktreeOnly: boolean): Promise<void> {
 	const errors: string[] = [];
-	const index = git("ls-files", "--stage", "-z", "docs", "docsite").split("\0");
+	const index = worktreeOnly
+		? null
+		: git("ls-files", "--stage", "-z", "docs", "docsite").split("\0");
 	for (const { path, target, type } of docLinks) {
 		try {
 			const absolute = resolve(ROOT_DIR, path);
@@ -52,6 +54,9 @@ async function checkSources(): Promise<void> {
 			const stat = lstatSync(destination);
 			if (type === "file" ? !stat.isFile() : !stat.isDirectory()) {
 				throw new Error(`destination must be a ${type}`);
+			}
+			if (!index) {
+				continue;
 			}
 			if (
 				!index.some(
@@ -160,7 +165,7 @@ async function checkSources(): Promise<void> {
 		throw new Error(errors.join("\n"));
 	}
 	console.log(
-		`Checked ${docLinks.length} documentation symlinks and ${documents.size} canonical Markdown sources.`,
+		`Checked ${docLinks.length} documentation symlinks and ${documents.size} canonical Markdown sources (${worktreeOnly ? "worktree only" : "worktree and Git index"}).`,
 	);
 }
 
@@ -199,5 +204,5 @@ function checkOutput(): void {
 if (process.argv.includes("--output")) {
 	checkOutput();
 } else {
-	await checkSources();
+	await checkSources(process.argv.includes("--worktree-only"));
 }

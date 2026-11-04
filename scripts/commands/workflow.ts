@@ -1,20 +1,24 @@
-import { message, object, option, string, withDefault } from "@optique/core";
+import {
+	choice,
+	message,
+	object,
+	option,
+	string,
+	withDefault,
+} from "@optique/core";
 import { defineCommand } from "@optique/discover";
 import {
 	ReleaseRefValidationKind,
 	runEnsureReleaseTag,
 	runValidateReleaseRef,
 } from "../lib/release-ref.ts";
+import { runReleasePlan, runTestsPreflight } from "../lib/workflow.ts";
 import {
-	type GithubOutputFormat,
-	runReleasePlan,
-	runTestsPreflight,
-} from "../lib/workflow.ts";
-import { enabledFlag, pathOption, stringOption } from "./options.ts";
-
-function normalizeOutputFormat(format: string): GithubOutputFormat {
-	return format === "github-output" || format === "json" ? format : "human";
-}
+	enabledFlag,
+	outputFormatOption,
+	pathOption,
+	stringOption,
+} from "./options.ts";
 
 export const workflowCommands = [
 	defineCommand({
@@ -22,7 +26,7 @@ export const workflowCommands = [
 		metadata: { brief: message`Validate a release workflow source.` },
 		parser: object({
 			kind: withDefault(
-				option("--kind", string()),
+				option("--kind", choice(Object.values(ReleaseRefValidationKind))),
 				ReleaseRefValidationKind.Release,
 			),
 			mode: withDefault(option("--mode", string()), "publish"),
@@ -34,19 +38,13 @@ export const workflowCommands = [
 				option("--release-branch", string()),
 				"release",
 			),
-			format: withDefault(option("--format", string()), "human"),
+			format: withDefault(
+				option("--format", choice(["human", "github-output"])),
+				"human",
+			),
 			githubOutputPath: pathOption("--github-output-path"),
 		}),
-		handler: ({ kind, format, ...options }) =>
-			runValidateReleaseRef({
-				...options,
-				kind:
-					kind === ReleaseRefValidationKind.Npm ||
-					kind === ReleaseRefValidationKind.Crates
-						? kind
-						: ReleaseRefValidationKind.Release,
-				format: format === "github-output" ? format : "human",
-			}),
+		handler: runValidateReleaseRef,
 	}),
 	defineCommand({
 		path: ["workflow", "ensure-release-tag"],
@@ -74,7 +72,7 @@ export const workflowCommands = [
 				"tests.yml",
 			),
 			reportPath: pathOption("--report"),
-			format: withDefault(option("--format", string()), "human"),
+			format: outputFormatOption,
 			githubOutputPath: pathOption("--github-output-path"),
 			repository: stringOption("--repository"),
 			githubToken: stringOption("--github-token"),
@@ -84,11 +82,10 @@ export const workflowCommands = [
 			ref: stringOption("--ref"),
 			sha: stringOption("--sha"),
 		}),
-		handler: ({ format, reportPath, ...options }) =>
+		handler: ({ reportPath, ...options }) =>
 			runTestsPreflight({
 				...options,
 				reportPath: reportPath ?? "temp/release/tests/report.json",
-				format: normalizeOutputFormat(format),
 			}),
 	}),
 	defineCommand({
@@ -96,7 +93,7 @@ export const workflowCommands = [
 		metadata: { brief: message`Plan release jobs for a workflow source.` },
 		parser: object({
 			reportPath: pathOption("--report"),
-			format: withDefault(option("--format", string()), "human"),
+			format: outputFormatOption,
 			githubOutputPath: pathOption("--github-output-path"),
 			eventName: stringOption("--event-name"),
 			eventPath: pathOption("--event-path"),
@@ -111,11 +108,10 @@ export const workflowCommands = [
 				"release",
 			),
 		}),
-		handler: ({ format, reportPath, ...options }) =>
+		handler: ({ reportPath, ...options }) =>
 			runReleasePlan({
 				...options,
 				reportPath: reportPath ?? "temp/release/release-plan.json",
-				format: normalizeOutputFormat(format),
 			}),
 	}),
 ];

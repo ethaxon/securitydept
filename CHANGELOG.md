@@ -9,6 +9,24 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 <!-- ## [Unreleased] -->
 
+## [0.3.6]
+
+### Added
+
+- Added `check docs`, `check lint`, `check typecheck` and `test cli` to the repository developer CLI, available through `pnpm dev-cli` or `just repo-cli`. The optional `check docs --worktree-only` skips Git index checks while editing; delivery checks still verify the index.
+
+### Changed
+
+- Backend OIDC now accepts `backend.authorizeUrl({ postAuthRedirectUri: url })`. The synchronous `backend.authorizeUrl(url)` overload remains compatible in 0.3.x and carries a deprecation notice for 0.4.0.
+- Frontend OIDC now accepts `await frontend.authorizeUrl({ redirectUri: url })` for host-managed login. Each pending state retains its provider redirect URI for code exchange, independently of the post-login destination. Both modes still support `authorizeUrl()`.
+- Aligned the bilingual contributor guides and agent instructions on tool ownership, verification, commit messages and release steps.
+- Updated release-managed workspace versions, internal Cargo requirements and workspace lockfile entries to `0.3.6`.
+
+### Fixed
+
+- Just now forwards CLI arguments positionally. Release commands reject unsupported publish modes, metadata scopes, reference kinds and output formats instead of silently selecting defaults.
+- Restored `just hash-password` through the Rust management CLI's `creds hash-password` command. Without an argument, the recipe prompts for a password and confirmation and prints only the Argon2id hash.
+
 ## [0.3.5]
 
 ### Changed

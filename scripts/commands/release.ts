@@ -1,5 +1,6 @@
 import {
 	argument,
+	choice,
 	message,
 	object,
 	option,
@@ -15,7 +16,12 @@ import {
 	ensureVersionConsistency,
 	setWorkspaceVersion,
 } from "../lib/version.ts";
-import { enabledFlag, pathOption, stringOption } from "./options.ts";
+import {
+	enabledFlag,
+	outputFormatOption,
+	pathOption,
+	stringOption,
+} from "./options.ts";
 
 export const releaseCommands = [
 	defineCommand({
@@ -33,42 +39,42 @@ export const releaseCommands = [
 	defineCommand({
 		path: ["metadata", "sync"],
 		metadata: { brief: message`Synchronize publishable package metadata.` },
-		parser: object({ scope: withDefault(option("--scope", string()), "all") }),
-		handler: ({ scope }) =>
-			runMetadataSync({
-				scope: scope === "rust" || scope === "npm" ? scope : "all",
-			}),
+		parser: object({
+			scope: withDefault(
+				option("--scope", choice(["all", "rust", "npm"])),
+				"all",
+			),
+		}),
+		handler: runMetadataSync,
 	}),
 	defineCommand({
 		path: ["npm", "publish"],
 		metadata: { brief: message`Pack or publish the TypeScript SDKs.` },
 		parser: object({
-			mode: withDefault(option("--mode", string()), "dry-run"),
+			mode: withDefault(
+				option("--mode", choice(["dry-run", "publish"])),
+				"dry-run",
+			),
 			tag: stringOption("--tag"),
 			provenance: enabledFlag("--provenance"),
 			packDestination: pathOption("--pack-destination"),
 			reportPath: pathOption("--report"),
 		}),
-		handler: ({ mode, ...options }) =>
-			runNpmPublish({
-				...options,
-				mode: mode === "publish" ? "publish" : "dry-run",
-			}),
+		handler: runNpmPublish,
 	}),
 	defineCommand({
 		path: ["crates", "publish"],
 		metadata: { brief: message`Package or publish the Rust crates.` },
 		parser: object({
-			mode: withDefault(option("--mode", string()), "package"),
+			mode: withDefault(
+				option("--mode", choice(["package", "publish"])),
+				"package",
+			),
 			allowBlocked: enabledFlag("--allow-blocked"),
 			allowDirty: enabledFlag("--allow-dirty"),
 			reportPath: pathOption("--report"),
 		}),
-		handler: ({ mode, ...options }) =>
-			runCratesPublish({
-				...options,
-				mode: mode === "publish" ? "publish" : "package",
-			}),
+		handler: runCratesPublish,
 	}),
 	defineCommand({
 		path: ["docker", "publish"],
@@ -79,14 +85,9 @@ export const releaseCommands = [
 			image: stringOption("--image"),
 			revision: stringOption("--revision"),
 			sourceUrl: stringOption("--source-url"),
-			format: withDefault(option("--format", string()), "human"),
+			format: outputFormatOption,
 			githubOutputPath: pathOption("--github-output-path"),
 		}),
-		handler: ({ format, ...options }) =>
-			runDockerPublish({
-				...options,
-				format:
-					format === "json" || format === "github-output" ? format : "human",
-			}),
+		handler: runDockerPublish,
 	}),
 ];

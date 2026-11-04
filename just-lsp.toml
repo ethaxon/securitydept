@@ -1,0 +1,5 @@
+# Imported recipes forward positional parameters through the root recipe_args variable.
+# just-lsp cannot resolve this indirection across imports.
+[rules]
+unused-recipe-parameter = "off"
+undefined-identifier = "off"

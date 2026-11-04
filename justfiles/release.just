@@ -1,9 +1,9 @@
 # Release automation and version control
-release-cli *args:
-    node scripts/dev-cli.ts {{args}}
+alias release-cli := repo-cli
 
+[positional-arguments]
 release-version-set version:
-    just release-cli version set {{version}}
+    node scripts/dev-cli.ts version set {{recipe_args}}
 
 release-version-check:
     just release-cli version check
@@ -23,17 +23,21 @@ release-crates-package-blocked: lint-rs unittest-rs integration-rs
 release-crates-publish: lint-rs unittest-rs integration-rs
     just release-cli crates publish --mode=publish --report=temp/release/crates/publish-report.json
 
+[positional-arguments]
 release-docker-metadata ref: lint build typecheck unittest integration
-    just release-cli docker publish --ref={{ref}}
+    node scripts/dev-cli.ts docker publish --ref {{recipe_args}}
 
+[positional-arguments]
 action-cli *args:
-    node scripts/dev-cli.ts actions {{args}}
+    node scripts/dev-cli.ts actions {{recipe_args}}
 
 action-release-validate:
     just action-cli release validate
 
+[positional-arguments]
 action-release-dry-run *args:
-    just action-cli release dispatch --dry-run {{args}}
+    node scripts/dev-cli.ts actions release dispatch --dry-run {{recipe_args}}
 
+[positional-arguments]
 action-release-run *args:
-    just action-cli release dispatch {{args}}
+    node scripts/dev-cli.ts actions release dispatch {{recipe_args}}

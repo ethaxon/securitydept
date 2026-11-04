@@ -105,7 +105,6 @@ import {
 	TokenSetAuthorizationRevocationReason,
 	type TokenSetOidcPopupLoginOptions,
 	type TokenSetOidcPopupLoginResult,
-	type TokenSetOidcRedirectLoginOptions,
 } from "../../orchestration/index";
 import {
 	type TokenSetAuthMetadataSnapshot,
@@ -434,12 +433,12 @@ export class FrontendOidcModeClient extends BaseOidcModeClient {
 	/**
 	 * Build the authorize URL, generate PKCE + nonce, and store pending state.
 	 *
-	 * The consumer should redirect the browser to the returned URL.
-	 * On the callback page, call `handleCallback(callbackInput)`.
+	 * The host opens the URL and passes the response to `handleCallback`.
+	 * Each state retains its own redirectUri for the code exchange.
 	 */
 	@withDisposableStack(0, true)
 	async authorizeUrl(
-		options: TokenSetOidcRedirectLoginOptions = {},
+		options: FrontendOidcModeRedirectLoginOptions = {},
 	): Promise<string> {
 		const disposableStack = injectDisposableStackFrom(options, true);
 		const cancellationToken = createLinkedCancellationToken(
@@ -450,6 +449,7 @@ export class FrontendOidcModeClient extends BaseOidcModeClient {
 		return await this._authorizeUrlWithState(
 			{
 				postAuthRedirectUri: options.postAuthRedirectUri,
+				redirectUri: options.redirectUri,
 				flowStores: this._requireSessionFlowStores(),
 			},
 			cancellationToken,

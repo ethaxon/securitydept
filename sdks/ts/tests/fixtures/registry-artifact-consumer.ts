@@ -4,6 +4,8 @@ import {
 	inject,
 	type SecuritydeptInjectionToken,
 } from "@securitydept/client";
+import { type BackendOidcModeClient } from "@securitydept/token-set-context-client/backend-oidc-mode";
+import { type FrontendOidcModeClient } from "@securitydept/token-set-context-client/frontend-oidc-mode";
 import {
 	type BaseOidcModeClient,
 	TokenSetRefreshErrorAction,
@@ -28,6 +30,20 @@ import {
 } from "@securitydept/token-set-context-client/test";
 import { TOKEN_SET_CLIENT_REGISTRY as ANGULAR_TOKEN_SET_CLIENT_REGISTRY } from "@securitydept/token-set-context-client-angular";
 import { type useTokenSetClientRegistry } from "@securitydept/token-set-context-client-react";
+
+declare const backend: BackendOidcModeClient;
+declare const frontend: FrontendOidcModeClient;
+const redirectUri = "https://app.example.com/return";
+export const loginUrl: string = backend.authorizeUrl({
+	postAuthRedirectUri: redirectUri,
+});
+export const providerUrl: Promise<string> = frontend.authorizeUrl({
+	redirectUri,
+});
+// @ts-expect-error Only the server selects the backend provider callback.
+backend.authorizeUrl({ redirectUri });
+declare const legacyRedirect: string | undefined;
+export const legacyLoginUrl: string = backend.authorizeUrl(legacyRedirect);
 
 const client = createTokenSetClientForTest();
 const entry = createTokenSetClientRegistryEntryForTest({

@@ -245,11 +245,17 @@ export class BackendOidcModeClient extends BaseOidcModeClient {
 		this._callbackHandler.dispose();
 	}
 
-	/** Build the login/authorize URL with optional post-auth redirect. */
-	authorizeUrl(postAuthRedirectUri?: string): string {
+	/** @deprecated Planned for deprecation in 0.4.0. Use authorizeUrl({ postAuthRedirectUri }) instead. */
+	authorizeUrl(postAuthRedirectUri: string | undefined): string;
+	/** Override the post-login destination, not the provider's redirect_uri. */
+	authorizeUrl(options?: { postAuthRedirectUri?: string }): string;
+	authorizeUrl(options?: string | { postAuthRedirectUri?: string }): string {
 		const base = this._config.baseUrl + this._config.loginPath;
 		const effectiveRedirectUri =
-			postAuthRedirectUri ?? this._config.defaultPostAuthRedirectUri;
+			typeof options === "string"
+				? options
+				: (options?.postAuthRedirectUri ??
+					this._config.defaultPostAuthRedirectUri);
 		const params = new URLSearchParams();
 		if (effectiveRedirectUri) {
 			params.set("post_auth_redirect_uri", effectiveRedirectUri);
@@ -294,9 +300,7 @@ export class BackendOidcModeClient extends BaseOidcModeClient {
 			});
 		}
 		await router.navigate({
-			url: UriReferenceString.parse(
-				this.authorizeUrl(options.postAuthRedirectUri),
-			),
+			url: UriReferenceString.parse(this.authorizeUrl(options)),
 			intent: RouterNavigationIntent.AuthRedirect,
 			mode: RouterNavigationMode.External,
 		});
@@ -336,7 +340,7 @@ export class BackendOidcModeClient extends BaseOidcModeClient {
 			this._config.baseUrl,
 		);
 		const popupWindow = popup.open(
-			this.authorizeUrl(options.popupCallbackUrl),
+			this.authorizeUrl({ postAuthRedirectUri: options.popupCallbackUrl }),
 			{
 				expectedOrigin: popupCallbackUrl.origin,
 				width: options.popupWidth,

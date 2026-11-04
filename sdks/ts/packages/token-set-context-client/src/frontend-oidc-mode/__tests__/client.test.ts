@@ -546,36 +546,50 @@ describe("FrontendOidcModeClient", () => {
 		);
 	});
 
-	it("keeps pending states isolated by OAuth state", async () => {
+	it("binds each redirect URI and verifier to its state across reverse-order callbacks", async () => {
 		oauthMocks.generateRandomState
 			.mockReset()
 			.mockReturnValueOnce("state-a")
 			.mockReturnValueOnce("nonce-a")
 			.mockReturnValueOnce("state-b")
 			.mockReturnValueOnce("nonce-b");
+		oauthMocks.generateRandomCodeVerifier
+			.mockReturnValueOnce("verifier-a")
+			.mockReturnValueOnce("verifier-b");
 
+		const redirectUri = "https://app.example.com/auth/callback";
+		const extensionUri = "https://extension.example.com/return?flow=login";
 		const sessionStorage = createInMemoryRecordStore();
-		const runtime = createFoundationEnvironment({
-			transport: {
-				execute: vi.fn(async () => ({ status: 200, headers: {}, body: null })),
-			},
-			span: createRootSpan(),
-			sessionStorage,
-		});
-
-		const client = FrontendOidcModeClient.fromEnvironmentConfig({
+		const runtime = createFoundationEnvironment({ sessionStorage });
+		using client = FrontendOidcModeClient.fromEnvironmentConfig({
 			config: {
 				issuer: "https://auth.example.com",
 				clientId: "spa-client",
-				redirectUri: "https://app.example.com/auth/callback",
+				redirectUri,
+				defaultPostAuthRedirectUri: "/after-b",
 				authorizationEndpoint: "https://auth.example.com/authorize",
 				tokenEndpoint: "https://auth.example.com/token",
 			},
 			environment: runtime,
 		});
 
-		await client.authorizeUrl({ postAuthRedirectUri: "/after-a" });
-		await client.authorizeUrl({ postAuthRedirectUri: "/after-b" });
+		const first = new URL(
+			await client.authorizeUrl({
+				redirectUri: extensionUri,
+				postAuthRedirectUri: "/after-a",
+			}),
+		);
+		const second = new URL(await client.authorizeUrl());
+		expect(Object.fromEntries(first.searchParams)).toMatchObject({
+			redirect_uri: extensionUri,
+			state: "state-a",
+			nonce: "nonce-a",
+		});
+		expect(Object.fromEntries(second.searchParams)).toMatchObject({
+			redirect_uri: redirectUri,
+			state: "state-b",
+			nonce: "nonce-b",
+		});
 
 		expect(
 			sessionStorage.get("securitydept.frontend_oidc.pending:state-a"),
@@ -588,27 +602,40 @@ describe("FrontendOidcModeClient", () => {
 		).toBeNull();
 
 		await expect(
-			client.handleCallback({ code: "auth-code", state: "state-a" }),
-		).resolves.toMatchObject({ postAuthRedirectUri: "/after-a" });
+			client.handleCallback({ code: "code-b", state: "state-b" }),
+		).resolves.toMatchObject({ postAuthRedirectUri: "/after-b" });
 
 		expect(
-			sessionStorage.get("securitydept.frontend_oidc.pending:state-a"),
+			sessionStorage.get("securitydept.frontend_oidc.pending:state-b"),
 		).toBeNull();
 		expect(
-			sessionStorage.get("securitydept.frontend_oidc.pending:state-b"),
+			sessionStorage.get("securitydept.frontend_oidc.pending:state-a"),
 		).not.toBeNull();
 		expect(
-			runtime.realmStorage.get("securitydept.frontend_oidc.consumed:state-a"),
+			runtime.realmStorage.get("securitydept.frontend_oidc.consumed:state-b"),
 		).toBeNull();
 
 		await expect(
 			client.handleCallback({
 				searchParams: new URLSearchParams({
-					code: "auth-code",
-					state: "state-b",
+					code: "code-a",
+					state: "state-a",
 				}),
 			}),
-		).resolves.toMatchObject({ postAuthRedirectUri: "/after-b" });
+		).resolves.toMatchObject({ postAuthRedirectUri: "/after-a" });
+		expect(
+			oauthMocks.authorizationCodeGrantRequest.mock.calls.map((call) =>
+				call.slice(4, 6),
+			),
+		).toEqual([
+			[redirectUri, "verifier-b"],
+			[extensionUri, "verifier-a"],
+		]);
+		expect(
+			oauthMocks.processAuthorizationCodeResponse.mock.calls.map(
+				(call) => call[3],
+			),
+		).toEqual([{ expectedNonce: "nonce-b" }, { expectedNonce: "nonce-a" }]);
 	});
 
 	it("rejects duplicate callbacks after a state has already been consumed", async () => {

@@ -16,8 +16,13 @@ fix-ts:
 fix-docsite-symlink:
     node scripts/dev-cli.ts docs sync-symlink
 
+# Check local documentation without requiring staged aliases.
+check-docs-worktree:
+    node docsite/scripts/check-docs.ts --worktree-only
+
+# Verify documentation sources and the Git index before delivery.
 check-docs:
-    cd docsite && pnpm run check
+    node docsite/scripts/check-docs.ts
 
 fix-release-metadata:
     just release-cli metadata sync

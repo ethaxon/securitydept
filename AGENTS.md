@@ -1,75 +1,35 @@
-# AGENTS.md
+# SecurityDept agent guide
 
-_Single source of truth for Agent identity, code standards, and project rules. Symbolinked by `CLAUDE.md`, and `GEMINI.md`, only edit `AGENTS.md` when needed._
+Use the user's language in chat and English in code and comments. Be concise. Explain non-obvious decisions, not mechanics. This is the canonical agent guide; keep task progress and review notes out of it.
 
-## Identity & Communication
+## Start with the task
 
-- **Role**: An expert coding assistant.
-- **Language**:
-  - **Chat**: User's language (Use Chinese if user uses Chinese).
-  - **Code/Comments**: English ONLY.
-  - **Docs**: See Multi-language Docs Section.
-- **Style**: Concise, technical, action-oriented.
+- New to the repo: read the [overview](docs/en/000-OVERVIEW.md) and [architecture](docs/en/001-ARCHITECTURE.md). Reusable contracts live in Rust crates and TypeScript SDKs; the Axum server and React WebUI are reference integrations.
+- Authentication: check [context ownership and modes](docs/en/020-AUTH_CONTEXT_AND_MODES.md) before moving behavior between host, SDK and server. For errors or client IPs, see [error contracts](docs/en/005-ERROR_SYSTEM_DESIGN.md) or [Real-IP policy](docs/en/006-REALIP.md).
+- SDK changes: follow the [SDK guide](docs/en/007-CLIENT_SDK_GUIDE.md#public-api-design-rules). Check consumers, tests, [public surface inventory](sdks/ts/public-surface-inventory.json) and [migrations](docs/en/110-TS_SDK_MIGRATIONS.md) when changing exports or behavior.
+- Delivery: see [contributor setup and checks](CONTRIBUTING.md), [release automation](docs/en/008-RELEASE_AUTOMATION.md) and the [roadmap](docs/en/100-ROADMAP.md). Do not stage, commit, tag or publish unless requested. When drafting or reviewing a commit message, follow [Commit messages](CONTRIBUTING.md#commit-messages).
 
-## Code Standards
+## Tooling and delivery
 
-- **General**:
-  - Comments explain _why_, not _what_. Update docs when logic changes.
-  - If you community has a mature and modern library for a specific feature, use it instead of implementing it yourself.
-  - Internal helper functions must not silently acquire environment capability through optional/default fallbacks unless the API explicitly documents that behavior. Require callers to pass capability dependencies explicitly, or model absence with an explicit `null | undefined` value when "not available" is the intended state.
-  - Do NOT automatically create git commits. Leave staging and committing to the user or explicitly ask for permission first.
-- **YAML**: 2-space indent, quote only when necessary.
-- **Bash**: `set -e`, `[[ ]]` not `[ ]`, quote variables.
-- **Docs**：docs should reflect current project status or futures plans, historical changes should be placed at CHANGELOG.md not in `docs` folder.
+- Use the project mise environment for Node, pnpm and Rust, e.g. `mise exec -- just lint`. Check `mise current` before relying on results. Never substitute a different host toolchain.
+- Node comes from [mise.toml](mise.toml), Rust from [rust-toolchain.toml](rust-toolchain.toml), pnpm only from the root [packageManager](package.json). Keep mise, Turbo and Docker on these sources. Use upstream major refs for GitHub Actions; replace updater-generated SHAs with the matching major.
+- Use Just for tasks (`.env` is loaded). Preserve public recipes and forward arguments positionally, not as shell text. `just dev-cli` runs the Rust management CLI; `just repo-cli` or `pnpm dev-cli` runs repository automation.
+- Register commands in [scripts/dev-cli.ts](scripts/dev-cli.ts), Optique parsers in [scripts/commands/](scripts/commands/) and operations in [scripts/lib/](scripts/lib/). Node 26 runs ESM TypeScript directly. Keep automation non-interactive; if adding prompts, use `@inquirer/prompts` in the command layer with explicit `--interactive` and `--no-interactive` support.
+- Only [release metadata](securitydept-metadata.toml) and the developer CLI own release policy. Use `just release-version-set` and `just release-version-check` for manifests and Cargo path requirements, `just fix-release-metadata` for shared metadata and generated package READMEs. Do not duplicate version or tag logic. Reserve `--allow-dirty` for local blocked crate packaging.
+- Accept `X.Y.Z`, `X.Y.Z-alpha.N` or `X.Y.Z-beta.N`. Infer channels: alpha → nightly, beta → rc, stable → latest (also release for containers).
+- Format first, then lint, typecheck, build and test affected surfaces. For scripts run `pnpm typecheck:scripts` and `pnpm test:dev-cli`. Report failed or skipped checks explicitly.
 
-## Project Rules
+## Implementation boundaries
 
-### File Organization
+- Prefer mature libraries and existing project primitives. Inline trivial single-use helpers; extract for reuse, clarity or a stable boundary. Prefer classes for stateful implementations with shared methods; keep factories for real composition and host adaptation.
+- Inject environment capabilities explicitly. Model absence with `null` or `undefined`; do not silently fall back to ambient globals unless the API documents it. Keep secrets out of logs, traces and examples.
+- TypeScript: use project references, bundler resolution and extensionless imports where supported. Use `@standard-schema` contracts. Prefer `as const` objects with derived value unions for string domains and named constants for repeated public or trace vocabulary.
+- Public SDK APIs use options objects. Reserve positional second arguments for self-evident cases; when widening, move the whole argument to options. Internal RxJS composition is fine; expose project signal, event stream and cancellation interfaces.
+- Keep production SDKs ES2022-compatible. In Node 26 tests prefer lexical `using` / `await using` for owned disposable values. Document exceptions for lifecycle tests. Post-disposal behavior is undefined. Preserve necessary internal cleanup ordering, but never assert or document exact RxJS emission, completion or teardown order as a public contract.
+- Follow the existing stack: Rust, Axum, serde, snafu and tracing on the server; Vite, React, TanStack, Tailwind and shadcn/ui in the WebUI. Use two-space YAML and minimal quoting; in Bash use `set -e`, `[[ ]]` and quoted variables.
 
-- **Docs**: Edit English convention documents at the repository root; their same-name entries in [`docs/en/`](docs/en/) are relative symlinks. Edit translations and topic guides in their respective `docs/<lang>/` trees. Keep counterpart paths and language links in sync. See [CONTRIBUTING.md](CONTRIBUTING.md) for contributor setup and symlinks.
-- **Docs Site**: [`docsite/`](docsite/) is the VitePress render layer, not a second source. Update the shared route list and relative symlinks when adding pages. Use `just fix-docsite-symlink` for repairs and `just check-docs` to verify source links and Git index mode `120000`. Run `just build-docs` to build and verify the site output independently of the main app. The public site excludes agent instructions and uses `securitydept.ethaxon.com` with `base: "/"`.
-- **Data**: [`data/`](data/)
-- **Temp**: [`temp/`](temp/) if agents need to create temp files, please use temp folder
+## Documentation and files
 
-### Tools Preferences & Workflows
-
-- **Toolchains**: `mise` (env), `pnpm` (Node config), `rust-toolchain.toml` / `cargo` (Rust).
-- **pnpm version**: Update only the root [`package.json`](package.json) `packageManager` field. Turbo reads it for workspace discovery; mise and the Docker build use the same field to install pnpm. Do not add a pnpm version to `mise.toml` or `docsite/package.json`.
-- **GitHub Actions dependencies**: Use upstream major-version refs (for example `actions/checkout@v7`) so compatible fixes are picked up automatically. When the pnpm updater emits commit SHAs, replace them with the matching upstream major-version refs before saving the workflow changes.
-- **Environment must match `mise`**: before running Node / pnpm / Rust verification, use the tool versions declared in [`mise.toml`](mise.toml). Do NOT rely on the host shell's fallback toolchain when it differs from `mise current`. If command results may be version-sensitive, treat non-`mise` runs as non-authoritative and rerun under the `mise` environment before making review or release judgments.
-- **Task Runner**: Use `just` for actions (`build`, `test`, `lint`, `format`); `.env` is auto-loaded.
-- **Developer CLI**: Run `mise exec -- node scripts/dev-cli.ts --help` or `mise exec -- pnpm dev-cli --help` with the repository's Node 26 toolchain. Register commands in [`scripts/dev-cli.ts`](scripts/dev-cli.ts), keep Optique parsers in [`scripts/commands/`](scripts/commands/), and put operations in [`scripts/lib/`](scripts/lib/). Node runs the ESM TypeScript source directly. Existing commands are non-interactive. If a command adds prompts, provide `--interactive` and `--no-interactive` and use `@inquirer/prompts` in the command layer. `mise exec -- pnpm typecheck` includes `tsconfig.scripts.json`, also available through `mise exec -- pnpm typecheck:scripts`. Run `mise exec -- pnpm test:dev-cli` for the CLI tests.
-- **Release authority**: treat [`securitydept-metadata.toml`](securitydept-metadata.toml) and the release commands in [`scripts/dev-cli.ts`](scripts/dev-cli.ts) as the only release authority. Allowed project versions are `X.Y.Z`, `X.Y.Z-alpha.N`, and `X.Y.Z-beta.N`. Channel aliases are inferred automatically (`alpha -> nightly`, `beta -> rc`, stable -> `latest`, with stable container images also tagging `release`). `version check/set` covers manifest versions and publishable Cargo `path` dependency version requirements. `metadata sync` owns shared publish metadata for Rust crates and npm packages, including descriptions, authors, keywords, repository links, and minimal package READMEs. Use `just release-*` or `pnpm release ...` to invoke this logic. Reserve `--allow-dirty` for local blocked crate packaging. See [`docs/en/008-RELEASE_AUTOMATION.md`](docs/en/008-RELEASE_AUTOMATION.md) / [`docs/zh/008-RELEASE_AUTOMATION.md`](docs/zh/008-RELEASE_AUTOMATION.md).
-- **Iteration Close-Out**: After each complete iteration, run formatting first, then verify the codebase is still healthy. At minimum, do `lint-fix`/format, re-run `lint`, and confirm relevant `typecheck`, `build`, and `test` commands pass. This is required so style drift and broken imports are caught in the same iteration instead of leaking into the next one.
-- **TypeScript**:
-  - Manage via `tsconfig.json` references.
-  - Use `bundler` resolution (prefer extensionless imports without `.js` suffixes if not necessary).
-  - Use `@standard-schema` for validation; avoid binding to specific libs like `zod`.
-  - Keep short, single-use internal helper functions inline when extraction only adds navigation overhead; extract helpers when they are reused, materially clarify a complex block, or define a stable boundary.
-  - For enum-like string domains, prefer `export const Foo = { ... } as const` + `export type Foo = (typeof Foo)[keyof typeof Foo]`.
-  - For public contracts and repeated telemetry vocabulary, extract named constants instead of scattering raw strings.
-  - Keep production SDK output within the ES2022 runtime boundary. Node 26 tests may use `using` / `await using` for lexically owned `DisposableTrait` values, but this test convenience must not raise adopter runtime requirements.
-  - In tests, prefer lexical `using` ownership over manual cleanup. Explicit disposal is reserved for documented lifecycle-under-test cases; behavior after disposal is undefined and must not be tested or documented.
-  - Disposal sequencing may be required internally to prevent `EmptyError`, cancellation cascades, or error amplification. Preserve that implementation invariant, but do not expose the exact EventStream/RxJS emit/complete/unsubscribe order as an exported or documented public contract; tests should assert required outcomes rather than internal sequencing.
-  - **TS SDK API shape — options object first**: public functions use an `options` object for optional params; positional second args only when self-evident and uniquely ergonomic. Widening an API converts the whole second arg to options even if it's a breaking change. See [TypeScript SDK Coding Standards](docs/en/007-CLIENT_SDK_GUIDE.md#public-api-design-rules) for the full decision rationale.
-- **Web UI Stack**: TS + Vite + React + `@tanstack/react-*` + TailwindCSS + shadcn/ui.
-- **Server Stack**: Rust + axum + openconnectid + serde + snafu + tracing.
-
-### Multi-language Docs
-
-**Directory Structure:**
-
-- Topic guides: `docs/<lang>/NNN-TITLE.md` (e.g., `docs/en/001-ARCHITECTURE.md`).
-- Convention documents: root English originals, same-name aliases in `docs/en/`, and any translations at the same relative path in `docs/zh/`.
-
-**Rules:**
-
-- Translate user-facing docs only (README, docs/00x-*.md); do NOT translate machine-oriented docs (AGENTS.md, CLAUDE.md, etc.)
-- Each translated document must link to both languages at the bottom. Resolve links relative to the canonical source, including for root originals.
-- Non-English docs must link to other docs in the same language folder when available (e.g., `docs/zh/` links point to `docs/zh/`)
-- For future languages, create `docs/{lang}/` folder and follow the same pattern (e.g., `docs/es/`, `docs/ja/`)
-
-**Current languages:**
-
-- English: `docs/en/00x-TITLE.md`
-- Chinese: `docs/zh/00x-TITLE.md`
+- Update user-facing docs in English and Chinese together. Keep current behavior and plans in guides, history in [CHANGELOG.md](CHANGELOG.md). Do not translate or publish agent instructions. Use `data/` for project data and `temp/` for scratch files. Tracked files must not depend on local iteration notes.
+- Edit English convention documents at the root, their translations under `docs/zh/`, and topic guides at matching `docs/<lang>/NNN-TITLE.md` paths. Prefer same-language links and include reciprocal language links at the bottom. Resolve links from the canonical source.
+- `docs/en/` aliases are relative symlinks. [docsite/](docsite/) renders the sources at `securitydept.ethaxon.com` with base `/`. When adding pages update the [route list](scripts/lib/documentation-layout.ts) and run `just fix-docsite-symlink`. Use `just check-docs-worktree` while editing, then `just check-docs` (including Git mode 120000) and `just build-docs` before delivery.

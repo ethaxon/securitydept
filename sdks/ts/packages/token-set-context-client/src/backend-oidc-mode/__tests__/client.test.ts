@@ -4,14 +4,18 @@ import {
 	ClientError,
 	ClientErrorKind,
 	createBaseTransportForStdFetch,
+	createEventSubject,
 	createFoundationEnvironment,
 	createInMemoryRecordStore,
+	createNeverEventStream,
 	createRootSpan,
 	createTracing,
 	type FoundationEnvironment,
 	type HttpRequest,
 	type HttpResponse,
+	type JsonRpcMessage,
 	OperationTraceEventType,
+	PopupClientWindowHandle,
 	type ReadableSignalTrait,
 	type ResourceSnapshot,
 	ResourceStatus,
@@ -23,12 +27,14 @@ import {
 	type TracingSubscriberTrait,
 	UriReferenceString,
 } from "@securitydept/client";
+import { createPopupForTest } from "@securitydept/client/test";
 import { InMemoryTraceCollector } from "@securitydept/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	type TokenSetAuthEvent,
 	TokenSetAuthEventType,
 } from "../../orchestration";
+import { TokenSetPopupRelayMethod } from "../../orchestration/client/popup/relay";
 import { BackendOidcModeClient } from "../client/client";
 import { BackendOidcModeErrorCode } from "../client/error-codes";
 import {
@@ -189,6 +195,70 @@ describe("BackendOidcModeClient", () => {
 		vi.unstubAllGlobals();
 	});
 
+	it("overrides only the backend delivery address for one request", () => {
+		using client = BackendOidcModeClient.fromEnvironmentConfig({
+			config: { baseUrl: BASE_URL, defaultPostAuthRedirectUri: "/dashboard" },
+			environment: createFoundationEnvironment({}),
+			callbackRoutingKey: "work",
+		});
+		const postAuthRedirectUri =
+			"https://extension.example.com/return?tab=a&next=%2Fb";
+		const url = new URL(client.authorizeUrl({ postAuthRedirectUri }));
+		expect(Object.fromEntries(url.searchParams)).toEqual({
+			post_auth_redirect_uri: postAuthRedirectUri,
+			callback_routing_key: "work",
+		});
+		expect(client.authorizeUrl()).toBe(
+			`${BASE_URL}/auth/oidc/login?post_auth_redirect_uri=%2Fdashboard&callback_routing_key=work`,
+		);
+		expect(client.authorizeUrl(postAuthRedirectUri)).toBe(url.href);
+		expect(client.authorizeUrl(undefined)).toBe(client.authorizeUrl());
+	});
+
+	it("opens the backend login URL with the popup destination and handles the relay", async () => {
+		const popup = createPopupForTest();
+		const environment = createFoundationEnvironment({
+			popup,
+			transport: createTestTransport(() => ({
+				status: 200,
+				headers: {},
+				body: { metadata: {} },
+			})),
+		});
+		const popupCallbackUrl = "https://app.example.com/popup";
+		const incoming = createEventSubject<JsonRpcMessage>();
+		const open = vi.spyOn(popup, "open").mockImplementation(() => {
+			queueMicrotask(() =>
+				incoming.next({
+					jsonrpc: "2.0",
+					method: TokenSetPopupRelayMethod.Callback,
+					params: {
+						payload: `${popupCallbackUrl}#securitydept=v1&kind=${BackendOidcModeCompatFragmentKind.Callback}&callback_routing_key=work&access_token=at&id_token=idt&metadata_redemption_id=meta`,
+					},
+				}),
+			);
+			return new PopupClientWindowHandle({
+				time: environment.time,
+				messaging: { incoming, outgoing: createEventSubject<JsonRpcMessage>() },
+				closedStream: createNeverEventStream<boolean>(),
+				close: vi.fn(),
+			});
+		});
+		using client = BackendOidcModeClient.fromEnvironmentConfig({
+			config: { baseUrl: BASE_URL, defaultPostAuthRedirectUri: "/dashboard" },
+			environment,
+			callbackRoutingKey: "work",
+		});
+		await expect(
+			client.loginWithPopup({ popupCallbackUrl }),
+		).resolves.toMatchObject({
+			snapshot: { tokens: { accessToken: "at" } },
+		});
+		expect(open.mock.calls[0]?.[0]).toBe(
+			`${BASE_URL}/auth/oidc/login?post_auth_redirect_uri=https%3A%2F%2Fapp.example.com%2Fpopup&callback_routing_key=work`,
+		);
+	});
+
 	it("round-trips callback routing keys through authorize URLs and the default resolver", async () => {
 		let currentUrl = appendOrReplaceCompatFragment(
 			UriReferenceString.parse("https://app.example.com/after#route"),
@@ -224,7 +294,7 @@ describe("BackendOidcModeClient", () => {
 			callbackRoutingKey: "backend",
 		});
 
-		expect(client.authorizeUrl("/after")).toBe(
+		expect(client.authorizeUrl({ postAuthRedirectUri: "/after" })).toBe(
 			`${BASE_URL}/auth/oidc/login?post_auth_redirect_uri=%2Fafter&callback_routing_key=backend`,
 		);
 		await expect(client.start()).resolves.toMatchObject({

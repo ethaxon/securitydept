@@ -135,6 +135,22 @@ token-set client 只有一个 in-memory snapshot authority。其 lifecycle 有�
 
 auth event 是 direct discriminated public union，event `type` 决定 payload shape。consumer 不得再依赖已废弃的 `AuthCheck*`、`TokenSetAuthFlowReason`、`TokenSetAuthFlowOutcome` 或 payload-map contract。只有 refresh event 携带 freshness 和 refresh-material fact。任何 auth event 不得包含 raw access token、refresh material 或 authorization header。
 
+### 宿主控制 OIDC 登录
+
+页面跳转继续使用 `loginWithRedirect()`。如果由宿主打开授权界面（例如扩展调用 `browser.identity.launchWebAuthFlow`），按模式**二选一**生成 URL。以下调用都不会发起导航；省略参数时使用客户端默认配置。
+
+```ts
+// Backend mode: the server delivers the result to the host.
+const startUrl = backendClient.authorizeUrl({ postAuthRedirectUri: redirectUrl });
+
+// Frontend mode: the provider returns the authorization code to the host.
+const providerUrl = await frontendClient.authorizeUrl({ redirectUri: redirectUrl });
+```
+
+Backend 模式发送 `post_auth_redirect_uri` 和已配置的 `callback_routing_key`。服务端仍负责校验回跳允许列表，并决定提供方的 `redirect_uri`。Frontend 模式接受与 `loginWithRedirect` 相同的选项，包括 `cancellationToken`。从发起授权到处理回调应使用同一份会话存储：每个 OAuth state 分别保存 `redirectUri`、PKCE verifier、nonce 和可选的 `postAuthRedirectUri`。换码复用该次授权的地址，独立的登录后目标则通过回调结果返回给宿主。
+
+多个来源共用入口时，由宿主解释路径、查询参数和片段。Backend 模式可先用 `@securitydept/client` 的 `parseCompatFragment(new URL(resultUrl))` 读取回调，不消费它。确认 `parameters.kind` 为 `BackendOidcModeCompatFragmentKind.Callback`，再按 `callback_routing_key` 匹配已配置的客户端，将其余参数交给选中客户端的 `handleCallback`。路由键只用于选择客户端，不是身份凭据。Frontend 模式则将提供方返回的回调参数交给选中客户端的 `handleCallback`。如果完全由宿主交付回调，创建客户端时可设置 `callbackInputResolver: null`。
+
 ### Frontend OIDC 运行时能力
 
 浏览器 Frontend OIDC 应使用 HTTPS 或可信 localhost/loopback origin。普通 HTTP 域名和局域网 IP 不提供原生 `crypto.subtle`；修改 `external_base_url` 不会改变页面的安全上下文。参阅[安全上下文规则](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts)。

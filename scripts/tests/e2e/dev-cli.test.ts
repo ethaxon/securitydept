@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import {
+	cpSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { type TestContext, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -20,7 +26,9 @@ function run(args: string[], cwd = ROOT_DIR, env = process.env) {
 }
 
 function tempDirectory(context: TestContext): string {
-	const directory = mkdtempSync(path.join(tmpdir(), "securitydept-dev-cli-"));
+	const temp = path.join(ROOT_DIR, "temp");
+	mkdirSync(temp, { recursive: true });
+	const directory = mkdtempSync(path.join(temp, "securitydept-dev-cli-"));
 	context.after(() => rmSync(directory, { force: true, recursive: true }));
 	return directory;
 }
@@ -49,6 +57,10 @@ test("root and command help expose the registered paths", () => {
 	const help = run([fileURLToPath(cli), "--help"]);
 	assert.equal(help.status, 0, help.stderr);
 	for (const command of [
+		"check docs",
+		"check lint",
+		"check typecheck",
+		"test cli",
 		"version set",
 		"workflow release-plan",
 		"actions release dispatch",
@@ -62,6 +74,56 @@ test("root and command help expose the registered paths", () => {
 	const kubeHelp = run([fileURLToPath(cli), "kube", "run-e2e-rs", "--help"]);
 	assert.equal(kubeHelp.status, 0, kubeHelp.stderr);
 	assert.match(kubeHelp.stdout, /--reuse-clusters/);
+	const docsHelp = run([fileURLToPath(cli), "check", "docs", "--help"]);
+	assert.equal(docsHelp.status, 0, docsHelp.stderr);
+	assert.match(docsHelp.stdout, /--worktree-only/);
+});
+
+test("invalid output formats fail instead of silently switching to human output", () => {
+	const result = run([
+		fileURLToPath(cli),
+		"docker",
+		"publish",
+		"--format=jsno",
+	]);
+	assert.equal(result.status, 1, result.stderr);
+	assert.match(result.stderr, /--format.*json.*jsno/);
+	assert.equal(result.stdout, "");
+});
+
+test("Just forwards repository CLI arguments literally and reports failures", (context) => {
+	// SDK-only CI installs Node and pnpm without the local Just runner.
+	const { error } = spawnSync("just", ["--version"]);
+	if (error && "code" in error && error.code === "ENOENT") {
+		context.skip("Just is not installed");
+		return;
+	}
+	const cwd = tempDirectory(context);
+	for (const name of ["justfile", "justfiles"]) {
+		cpSync(path.join(ROOT_DIR, name), path.join(cwd, name), {
+			recursive: true,
+		});
+	}
+	mkdirSync(path.join(cwd, "scripts"));
+	writeFileSync(
+		path.join(cwd, "scripts/dev-cli.ts"),
+		'console.log(JSON.stringify(process.argv.slice(2))); if (process.argv[2] === "fail") process.exitCode = 7;',
+	);
+	const invoke = (...args: string[]) =>
+		spawnSync("just", args, { cwd, encoding: "utf8" });
+	const tail = ["", "a b", "a'b", 'a"b', "中文", "*", "$HOME", "--flag", "--"];
+	for (const [recipe, prefix] of [
+		["repo-cli", []],
+		["release-cli", []],
+		["action-release-dry-run", ["actions", "release", "dispatch", "--dry-run"]],
+	] as const) {
+		for (const args of [[], tail]) {
+			const result = invoke(recipe, ...args);
+			assert.equal(result.status, 0, result.stderr);
+			assert.deepEqual(JSON.parse(result.stdout), [...prefix, ...args]);
+		}
+	}
+	assert.notEqual(invoke("repo-cli", "fail").status, 0);
 });
 
 test("a missing positional value fails with closed stdin", () => {

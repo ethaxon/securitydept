@@ -62,8 +62,7 @@ release channel 由版本号自动推断，而不是手工传参。
 
 - `metadata sync` 会把 [`securitydept-metadata.toml`](../../securitydept-metadata.toml) 中的共享发布元信息写入 publishable Rust crate 和 publishable npm package，包括 description、author、license、Rust crate 的 categories、keywords、repository 链接以及生成的 package `README.md` 文档入口。修改生成 README 内容时必须同步修改生成器。
 - `version set` 会更新 [`securitydept-metadata.toml`](../../securitydept-metadata.toml) 中列出的所有 release-managed `package.json` 和 `Cargo.toml`，并同步中英文 README 源文件的 badge：npm 按发布 dist-tag 切换（stable 用 `latest`，beta 用 `rc`，alpha 用 `nightly`）；crates.io 预发布版则使用固定版本的 static badge，因为 crates.io 没有 dist-tag 通道。
-- `version check` 也会校验 publishable Rust crate 之间的 `path` 依赖版本，并要求内部依赖使用 `=X.Y.Z[-alpha.N|-beta.N]` 这种精确版本约束。
-- `version set` 也会为这些 publishable Rust 内部依赖写入精确版本约束，保证本地 package 校验与 publish 准备阶段的一致性。
+- `version set` 将可发布 Rust crate 之间的 `path` 依赖版本写成 `~X.Y.Z[-alpha.N|-beta.N]`，`version check` 校验该约束。两者都不更新 `Cargo.lock`。
 - `npm publish` 默认从版本号推断 dist-tag，除非显式传 override。
 - `npm publish` 在 GitHub Actions 的 tag workflow 中会自动关闭 pnpm 的 Git branch 校验，避免 detached release tag checkout 因 `publish-branch` 限制失败。
 - `npm publish --mode=publish` 会先查询 npm registry，遇到已经存在的版本就直接跳过，因此在部分 package 已成功发布后重跑时，只会继续剩余的 package。
@@ -149,18 +148,22 @@ release 相关 workflow 必须遵循：
 
 ## 本地执行顺序
 
-建议在真正发布前按这个顺序跑本地检查：
+在已激活的 mise 环境中，如需推进版本，先运行以下命令（把 `X.Y.Z` 替换成目标版本）：
 
-1. `mise exec --command "just fix-release-metadata"`
-2. `mise exec --command "just release-version-check"`
-3. `mise exec --command "just release-npm-dry-run"`
-4. `mise exec --command "just release-crates-package"`
-5. `mise exec --command "just release-docker-metadata vX.Y.Z[-alpha.N|-beta.N]"`
+```bash
+just release-version-set X.Y.Z
+cargo check --workspace --all-features
+just release-version-check
+git diff -- Cargo.lock
+```
 
-如果需要先推进版本：
+确认锁文件只同步了预期的工作区条目，把待发布变更移入根目录 `CHANGELOG.md` 对应的版本。版本同步不会创建标签或发布制品。正式发布前再按顺序检查：
 
-1. `mise exec --command "just release-version-set X.Y.Z[-alpha.N|-beta.N]"`
-2. `mise exec --command "just release-version-check"`
+1. `just fix-release-metadata`
+2. `just release-version-check`
+3. `just release-npm-dry-run`
+4. `just release-crates-package`
+5. `just release-docker-metadata vX.Y.Z`
 
 本地 workflow 模拟时，优先使用封装好的 `just action-release-validate` 和 `just action-release-dry-run`，它们会调用 `dev-cli actions release`。`just action-release-run` 在移除 act-js 集成后暂时禁用，等待后续接入新的本地 workflow runner。Release publish jobs 的本地模拟仍必须走 dry-run/package/build 路径，不能推送到 npm、crates.io 或 GHCR。
 

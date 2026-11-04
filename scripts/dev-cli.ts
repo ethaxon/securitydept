@@ -5,6 +5,7 @@ import { runProgram } from "@optique/discover";
 import { actionsCommands, normalizeActionsArgs } from "./commands/actions.ts";
 import { kubeCommands } from "./commands/kube.ts";
 import { maintenanceCommands } from "./commands/maintenance.ts";
+import { qualityCommands } from "./commands/quality.ts";
 import { releaseCommands } from "./commands/release.ts";
 import { workflowCommands } from "./commands/workflow.ts";
 import { loadSecuritydeptMetadata } from "./lib/metadata.ts";
@@ -19,6 +20,7 @@ if (import.meta.main) {
 				brief: message`SecurityDept contributor and release tooling.`,
 			},
 			commands: [
+				...qualityCommands,
 				...releaseCommands,
 				...workflowCommands,
 				...actionsCommands,

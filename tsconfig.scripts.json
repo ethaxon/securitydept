@@ -12,8 +12,7 @@
 		"**/vite*.mts",
 		"**/tsdown.config.ts",
 		"**/scripts/**/*.ts",
-		"*/claims-script-check.mts",
-		"**/skills/**/*.ts"
+		"custom-claims-check.mts"
 	],
 	"exclude": ["docsite", "temp", "node_modules", "dist-tsc"]
 }

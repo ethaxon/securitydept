@@ -95,25 +95,25 @@ The default service address is `http://localhost:7021`. The supplied configurati
 
 ## Develop
 
-Use the declared toolchain:
+Install mise and Just, then prepare the workspace from the repository root:
 
 ```bash
 mise install
-pnpm install
-just setup-docs
+mise exec -- just setup
 ```
 
-Common commands:
+With mise activated, run these commands as needed:
 
 ```bash
+just repo-cli --help
 just dev-server
 just dev-webui
 just lint
-just test-all
+just unittest
 just build-docs
 ```
 
-See the [contribution guide](CONTRIBUTING.md) for documentation ownership, local checks, and symlink setup.
+Use `just repo-cli` for repository tasks and `just dev-cli` for the Rust management CLI. The full `just test-all` also requires the end-to-end environment. See the [contribution guide](CONTRIBUTING.md) for targeted checks, documentation and symlinks.
 
 ## Documentation
 

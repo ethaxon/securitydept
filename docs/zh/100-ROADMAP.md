@@ -2,6 +2,11 @@
 
 当前 release line 是 `0.3.x`。优先目标是将现有 reusable Rust、TypeScript 与 reference-runtime surface 收敛成可解释、可测试、可发布的 contract；public change 遵循 [SDK 稳定性纪律](007-CLIENT_SDK_GUIDE.md#稳定性和变更纪律)。
 
+## 版本计划
+
+- **当前基线（0.3.6）**：两种 OIDC 模式均支持[由宿主控制登录](007-CLIENT_SDK_GUIDE.md#宿主控制-oidc-登录)并按次指定回调相关地址。Backend 保留字符串重载，新调用推荐使用选项对象。
+- **0.4.0**：计划废弃 `BackendOidcModeClient.authorizeUrl(url)` 字符串重载，参见[迁移示例](110-TS_SDK_MIGRATIONS.md#oidc-授权-url-参数)。引入 Amagi 等项目中可复用的 WebAuthn 实践，产品特有的界面和路由仍由宿主负责。
+
 ## 当前优先级
 
 1. 保持 public Rust crate 与 TypeScript package/subpath export 显式、经过测试并有文档。

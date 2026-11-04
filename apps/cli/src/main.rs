@@ -66,6 +66,21 @@ mod tests {
     use super::{Cli, Commands};
 
     #[test]
+    fn hash_password_requires_a_value_or_explicit_prompt() {
+        let parse = |args: &[&str]| {
+            Cli::try_parse_from(
+                ["securitydept-cli", "creds", "hash-password"]
+                    .iter()
+                    .chain(args),
+            )
+        };
+        assert!(parse(&[]).is_err());
+        assert!(parse(&["-i"]).is_ok());
+        assert!(parse(&["--password", "-leading space"]).is_ok());
+        assert!(parse(&["-i", "--password", "value"]).is_err());
+    }
+
+    #[test]
     fn parses_static_commands_without_a_config_path() {
         let cli = Cli::try_parse_from([
             "securitydept-cli",
